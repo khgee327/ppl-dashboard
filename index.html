@@ -10714,8 +10714,9 @@
         return (m.m1 ? (Number(creRate.m1) || 0) : 0) + (m.m2 ? (Number(creRate.m2) || 0) : 0);
       return Number(creRate.base) || 0;
     }
-    function creBonus(m) { return creIsTop(m) ? (Number(creRate.bonus) || 0) : 0; }
-    function creAmount(m, ym) { return creBase(m, ym) + creBonus(m); }
+    /* 새 규칙(creRate.newFrom 이후 달)부터는 상위노출해도 추가활동비 없음 — 상위노출 표시는 그대로 남김 */
+    function creBonus(m, ym) { if (creNewRule(ym || creCurMonth())) return 0; return creIsTop(m) ? (Number(creRate.bonus) || 0) : 0; }
+    function creAmount(m, ym) { return creBase(m, ym) + creBonus(m, ym); }
     function creSubmitted(m) { return !!(m && (m.m1 || m.m2)); }
 
     function setCreMonth(v) {
@@ -10925,7 +10926,7 @@
           + '<td class="py-2.5 px-3 text-center">'
             + (creIsTop(m)
                 ? '<input type="checkbox" ' + (m.paidBonus ? 'checked' : '') + ' onchange="toggleCrePaid(' + c.id + ', \'bonus\', this.checked)" class="accent-amber-500 w-5 h-5 cursor-pointer">'
-                  + '<div class="text-[9px] ' + (m.paidBonus ? 'text-slate-400' : 'text-amber-600 font-bold') + ' mt-0.5">' + (m.paidBonus && m.paidBonusAt ? tEsc(m.paidBonusAt.slice(5)) : creBonus(m).toLocaleString()) + '</div>'
+                  + '<div class="text-[9px] ' + (m.paidBonus ? 'text-slate-400' : 'text-amber-600 font-bold') + ' mt-0.5">' + (m.paidBonus && m.paidBonusAt ? tEsc(m.paidBonusAt.slice(5)) : creBonus(m, ym).toLocaleString()) + '</div>'
                 : '<span class="text-slate-300">—</span>')
           + '</td>'
           + '<td class="py-2.5 px-3 text-center"><button onclick="openCreEdit(' + c.id + ')" title="수정" class="text-slate-400 hover:text-emerald-600 p-1"><i class="fa-solid fa-pen-to-square"></i></button></td>'
@@ -10943,7 +10944,7 @@
           const m = c.months[ym];
           if (m.m1) m1++;
           if (m.m2) m2++;
-          const b = creBase(m, ym), n = creBonus(m);
+          const b = creBase(m, ym), n = creBonus(m, ym);
           base += b; bonus += n;
           if (creIsTop(m)) top++;
           if (m.paidBase) paidB += b;
@@ -11146,7 +11147,7 @@
           '업로드일': m.date || '', '미션1': m.m1 || '', '미션2': m.m2 || '',
           '상위노출': Number(m.top) || 0, '키워드': m.kw || '',
           '활동비': creBase(m, ym), '활동비지급': m.paidBase ? 'O' : '',
-          '상위노출링크': m.topUrl || '', '상위노출키워드': m.topKw || '', '추가활동비': creBonus(m), '추가지급': m.paidBonus ? 'O' : '',
+          '상위노출링크': m.topUrl || '', '상위노출키워드': m.topKw || '', '추가활동비': creBonus(m, ym), '추가지급': m.paidBonus ? 'O' : '',
           '합계': creSubmitted(m) ? creAmount(m, ym) : 0,
           '상태': (CRE_STATES.find(function (o) { return o[0] === creEffState(c, ym); }) || ['', ''])[1],
           '상태메모': (c.state === 'out' || c.state === 'end') ? (c.stateNote || '') : ((m.skip && m.note) ? m.note : ''),
