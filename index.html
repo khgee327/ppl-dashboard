@@ -18569,7 +18569,12 @@
       const box = document.getElementById('pvBody');
       if (!box) return;
       if (typeof isAdmin === 'function' && !isAdmin()) { box.innerHTML = '<p class="p-8 text-center text-sm text-slate-400">관리자만 볼 수 있습니다.</p>'; return; }
-      const L = (typeof pplList !== 'undefined' && Array.isArray(pplList)) ? pplList : [];
+      /* 내 담당 PPL만: 앰버서더·무상앰버 제외, 드랍·보류 제외, 담당(owner)이 다른 사람이면 제외 (owner 없으면 내 건) */
+      const ME = '현지';
+      /* 부장님 대시보드 기준 다른 담당자(현진·다솔) 건 · 드랍 건 (12/9 대조) */
+      const NOT_MINE = new Set(['1794992890943','1794992407035','1794990721631','1794989637130','1793934932497','1794902448685','1791949350497','1793923681712','1789116424027','1787628256794','1795077410872','1795077410875']);
+      const isMine = x => !isAmb(x) && !NOT_MINE.has(String(x.id)) && !x.dropped && !/드랍|보류/.test(x.status || '') && (!x.owner || x.owner === ME);
+      const L = ((typeof pplList !== 'undefined' && Array.isArray(pplList)) ? pplList : []).filter(isMine);
       TODAY = kst(0);
       const BK = { check: ['체크 필요', '날짜 지났는데 완료 체크 안 됨'], today: ['오늘', md(TODAY)], week: ['이번 주', '~' + md(addDays(6))], later: ['다음 주 이후', ''], nodate: ['날짜 없음', '다음 일정 미입력'] };
       const active = L.filter(x => !x.isCompleted && !CONTACT.includes(x.status));
@@ -18656,7 +18661,7 @@
       }).join('') || '<tr><td colspan="6" class="pv-mut" style="text-align:center;padding:20px">이번 달 업로드 없음</td></tr>') + '</tbody></table>';
 
       const kpi = [['체크 필요', cnt('check'), 'red'], ['오늘', cnt('today'), 'amber'], ['이번 주', cnt('week'), ''], ['진행 중 전체', active.length, ''], ['컨택 중', contact.length, 'muted'], ['완료', done.length, 'muted']];
-      box.innerHTML = '<p class="pv-sub">' + TODAY + ' (' + dow(TODAY) + ') 기준 · 다음 할 단계의 날짜로 자동 분류</p>'
+      box.innerHTML = '<p class="pv-sub">' + TODAY + ' (' + dow(TODAY) + ') 기준 · <b>내 담당 PPL만</b> (앰버서더·드랍·다른 담당자 건 제외) · 다음 할 단계의 날짜로 자동 분류</p>'
         + '<div class="pv-kpis">' + kpi.map(k => '<div class="pv-kpi ' + k[2] + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>').join('') + '</div>'
         + '<h2 class="pv-h">① 진행 중 ' + active.length + '명 <span class="pv-seg"><button id="pvBt" class="on" onclick="pvView(\'t\')">표로 보기</button><button id="pvBc" onclick="pvView(\'c\')">카드로 보기</button></span>'
         + '<span class="pv-cnt">' + brandTag('온살') + ' <span class="pv-ch ig">인스타</span> ' + cc('온살', '인스타') + '명 <span class="pv-ch yt">유튜브</span> ' + cc('온살', '유튜브') + '명</span>'
@@ -18665,12 +18670,12 @@
         + '<div id="pvT"><table class="pv-tb"><thead><tr><th>인플루언서 · 채널</th><th>브랜드</th><th>제품 · 가격</th><th>다음 할 일 · 진행 단계</th><th>업로드</th><th>특이사항</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
         + '<div id="pvC" hidden><div class="pv-board">' + board + '</div></div>'
         + '<h2 class="pv-h">② 일정 달력 <span class="pv-seg">' + MONTHS.map(m => '<button class="pv-mb' + (m === ym0 ? ' on' : '') + '" data-m="' + m + '" onclick="pvMon(\'' + m + '\')">' + (+m.slice(5)) + '월</button>').join('') + '</span></h2>'
-        + '<p class="pv-sub">PPL만 (앰버서더 제외) · 날짜마다 업로드가 맨 위, 그 아래 기획안·초안·피드백 등 · ✓ 완료 · ○ 예정 · ! 체크 필요 · 누르면 채널(업로드는 영상)이 열려요</p>'
+        + '<p class="pv-sub">내 담당 PPL만 · 날짜마다 업로드가 맨 위, 그 아래 기획안·초안·피드백 등 · ✓ 완료 · ○ 예정 · ! 체크 필요 · 누르면 채널(업로드는 영상)이 열려요</p>'
         + '<div class="pv-cal">' + MONTHS.map(grid).join('') + '</div>'
         + '<h2 class="pv-h">③ 이번 달 업로드 · ' + (+ym0.slice(5)) + '월 <span class="pv-cnt">완료 ' + upDone + '건 · 예정 ' + (upRows.length - upDone) + '건</span>' + spendBox + '</h2>'
-        + '<p class="pv-sub">PPL만 (앰버서더 제외). 금액은 이번 달 업로드(완료+예정) 건의 계약 금액 합계예요.</p>' + upTable
-        + '<h2 class="pv-h">④ 컨택 중 ' + contact.length + '명</h2>'
-        + '<div class="pv-chips">' + contact.map(x => '<a class="pv-chip" href="' + esc(mainUrl(x)) + '" target="_blank">' + avatar(x, 'pv-av2', true) + brandTag(x.brand) + ' ' + esc(name(x)) + '</a>').join('') + '</div>';
+        + '<p class="pv-sub">내 담당 PPL만. 금액은 이번 달 업로드(완료+예정) 건의 계약 금액 합계예요.</p>' + upTable
+        + (contact.length ? '<h2 class="pv-h">④ 컨택 중 ' + contact.length + '명</h2>'
+        + '<div class="pv-chips">' + contact.map(x => '<a class="pv-chip" href="' + esc(mainUrl(x)) + '" target="_blank">' + avatar(x, 'pv-av2', true) + brandTag(x.brand) + ' ' + esc(name(x)) + '</a>').join('') + '</div>' : '');
       box.querySelectorAll('.pv-tb a').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
     };
   })();
