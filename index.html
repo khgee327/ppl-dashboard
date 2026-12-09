@@ -293,6 +293,7 @@
         <button onclick="setNavGroup('run')" id="navgrp-run" class="nav-grp"><i class="fa-solid fa-bolt"></i> 진행 관리</button>
         <div id="navsub-run" class="nav-sub hidden">
           <button onclick="switchMainPage('contact')" id="nav-contact" class="nav-item"><i class="fa-solid fa-address-book"></i> 컨택 리스트</button>
+          <button onclick="switchMainPage('pplview')" id="nav-pplview" class="nav-item" style="display:none"><i class="fa-solid fa-table-list"></i> PPL 진행건</button>
           <button onclick="switchMainPage('ppl')" id="nav-ppl" class="nav-item"><i class="fa-solid fa-bullhorn"></i> PPL &amp; 협찬</button>
           <button onclick="switchMainPage('micro')" id="nav-micro" class="nav-item"><i class="fa-solid fa-users-rays"></i> 마이크로</button>
           <button onclick="switchMainPage('amb')" id="nav-amb" class="nav-item"><i class="fa-solid fa-crown"></i> 앰버서더</button>
@@ -5781,6 +5782,7 @@
       }
       const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
       show('nav-audit', isAdmin());
+      show('nav-pplview', isAdmin());
       show('navgrp-money',  can('money'));
       show('navsub-money',  can('money'));
       show('navgrp-report', can('report'));
@@ -6948,10 +6950,11 @@
       if (PAGE_PERM[pageId] && !can(PAGE_PERM[pageId])) {
         alert('이 메뉴는 관리자만 볼 수 있습니다.'); pageId = 'ppl';
       }
+      if (pageId === 'pplview' && !isAdmin()) { pageId = 'ppl'; }
       if (pageId === 'audit' && !isAdmin()) {
         alert('변경 이력은 관리자만 볼 수 있습니다.'); pageId = 'ppl';
       }
-      const pages = ['monthly', 'perf', 'report', 'contact', 'ppl', 'micro', 'amb', 'sup', 'creator', 'trial', 'etc', 'pay', 'cost', 'utm', 'budget', 'check', 'audit'];
+      const pages = ['monthly', 'perf', 'report', 'contact', 'pplview', 'ppl', 'micro', 'amb', 'sup', 'creator', 'trial', 'etc', 'pay', 'cost', 'utm', 'budget', 'check', 'audit'];
       const activeClass = "nav-item nav-item-on";
       const idleClass = "nav-item";
 
@@ -6991,6 +6994,7 @@
       if (pageId === 'utm') renderUtmDashboard();
       if (pageId === 'check') renderCheckPage();
       if (pageId === 'audit') renderAuditPage();
+      if (pageId === 'pplview' && typeof renderPplView === 'function') renderPplView();
       try { applyRole(); } catch (e) {}
       if (!can('contact')) setTimeout(maskPII, 50);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -12490,7 +12494,7 @@
 
     /* ==================== 네비게이션 그룹 ==================== */
     const NAV_GROUPS = {
-      run: ['contact', 'ppl', 'micro', 'amb', 'sup', 'trial', 'etc', 'creator'],
+      run: ['contact', 'pplview', 'ppl', 'micro', 'amb', 'sup', 'trial', 'etc', 'creator'],
       report: ['monthly', 'perf', 'report'],
       money: ['pay', 'cost', 'budget'],
       ops: ['utm']
@@ -18415,5 +18419,262 @@
 })();
 
   </script>
+  <!-- ==================== PPL 진행건 (관리자 전용 · 한눈에 보기) ==================== -->
+  <style>
+    #page-pplview{--pv-card:#fff;--pv-ink:#1d1d1f;--pv-mut:#8a8a8e;--pv-line:#e7e7e3;--pv-on:#e2457a;--pv-lu:#3b6fd8;--pv-red:#d64545;--pv-amber:#d99a1e;--pv-green:#2e9e6a;color:var(--pv-ink);font-size:14px;line-height:1.5}
+    #page-pplview a{color:inherit;text-decoration:none}
+    #page-pplview h2.pv-h{font-size:16px;font-weight:700;margin:30px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+    #page-pplview .pv-sub{color:var(--pv-mut);font-size:12px;margin:0 0 10px}
+    .pv-kpis{display:flex;gap:10px;flex-wrap:wrap}.pv-kpi{background:#fff;border:1px solid var(--pv-line);border-radius:12px;padding:10px 16px;min-width:120px}
+    .pv-kpi b{display:block;font-size:24px}.pv-kpi span{font-size:12px;color:var(--pv-mut)}.pv-kpi.red b{color:var(--pv-red)}.pv-kpi.amber b{color:var(--pv-amber)}.pv-kpi.muted b{color:var(--pv-mut)}
+    .pv-seg{display:inline-flex;background:#e9e9e6;border-radius:9px;padding:3px}.pv-seg button{border:0;background:none;padding:5px 14px;border-radius:7px;font-size:13px;cursor:pointer;color:#555}.pv-seg button.on{background:#fff;color:var(--pv-ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+    .pv-cnt,.pv-spend{white-space:nowrap;font-size:13px;font-weight:400;display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--pv-line);border-radius:9px;padding:4px 10px}.pv-spend b{font-size:15px}
+    .pv-tag{font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;color:#fff;flex:none}.pv-tag.on{background:var(--pv-on)}.pv-tag.lu{background:var(--pv-lu)}
+    .pv-ch{font-size:10px;font-weight:700;border-radius:4px;padding:1px 6px;color:#fff !important;white-space:nowrap}.pv-ch.ig{background:linear-gradient(90deg,#f58529,#dd2a7b 55%,#8134af)}.pv-ch.yt{background:#f00}.pv-ch:hover{filter:brightness(.9)}
+    .pv-av{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;display:block;border:2px solid #fff;box-shadow:0 0 0 1px var(--pv-line)}
+    .pv-av2{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;display:block}.pv-av3{width:16px;height:16px;border-radius:50%;object-fit:cover;flex:none;font-size:9px}
+    .pv-ph{display:inline-flex;align-items:center;justify-content:center;background:#ccc;color:#fff;font-weight:700}
+    .pv-nm{font-weight:700;font-size:15px}.pv-nm:hover{text-decoration:underline}.pv-mut{color:var(--pv-mut)}
+    .pv-sm{font-size:11px;display:flex;gap:4px;margin-top:2px;flex-wrap:wrap}
+    .pv-pd{font-weight:700;font-size:14px;line-height:1.35}.pv-pr{font-size:12px;color:#555;margin-top:2px}.pv-nx{font-size:13px;margin-bottom:4px}
+    .pv-bar{display:flex;gap:3px}.pv-bar i{flex:1;height:5px;border-radius:3px;background:#e9e9e6}.pv-bar i.d{background:#9fd3b8}.pv-bar i.c{background:var(--pv-green)}
+    .pv-phase{font-size:11px;color:var(--pv-mut);margin-top:3px}
+    .pv-bk{font-size:10px;border-radius:4px;padding:0 5px;background:#eee;color:#666}.pv-bk.check{background:#fde8e8;color:var(--pv-red)}.pv-bk.today{background:#fdf1d8;color:#a8740c}.pv-bk.week{background:#e3f4ea;color:#237a51}
+    .pv-tb{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--pv-line)}
+    .pv-tb th{text-align:left;font-size:12px;color:var(--pv-mut);font-weight:600;padding:9px 10px;background:#fafaf8;border-bottom:1px solid var(--pv-line)}
+    .pv-tb td{padding:9px 10px;border-top:1px solid #f1f1ee;vertical-align:middle;font-size:13px}
+    .pv-tb tr.pv-r{cursor:pointer}.pv-tb tr.pv-r:hover{background:#fcfcfa}.pv-tb tr.pv-r td:first-child{border-left:4px solid transparent}
+    .pv-tb tr.check td:first-child{border-left-color:var(--pv-red)}.pv-tb tr.today td:first-child{border-left-color:var(--pv-amber)}.pv-tb tr.week td:first-child{border-left-color:var(--pv-green)}
+    .pv-tw{display:flex;align-items:center;gap:9px}.pv-spc{max-width:260px;font-size:12px;color:#444}
+    .pv-more{border:1px solid var(--pv-line);background:#fff;border-radius:6px;font-size:12px;padding:3px 8px;cursor:pointer;color:var(--pv-lu)}
+    .pv-tb tr.pv-det td{background:#fafaf8;padding:6px 20px 12px 60px}
+    .pv-tl{list-style:none;margin:6px 0 0;padding:0}.pv-tl li{display:flex;gap:8px;padding:3px 0 3px 8px;border-left:2px solid var(--pv-line);margin-left:4px;font-size:12px}
+    .pv-td{width:58px;flex:none;color:var(--pv-mut)}.pv-ti{width:14px;flex:none;text-align:center;font-weight:700}.pv-tt{flex:1}
+    .pv-tl .done .pv-ti{color:var(--pv-green)}.pv-tl .plan .pv-ti{color:var(--pv-lu)}.pv-tl .check .pv-ti,.pv-tl .check .pv-tt{color:var(--pv-red)}.pv-tl .log .pv-ti{color:var(--pv-mut)}
+    .pv-board{display:grid;grid-template-columns:repeat(5,minmax(240px,1fr));gap:12px;overflow-x:auto}
+    .pv-col{background:#efefec;border-radius:12px;padding:10px}.pv-col h3{margin:2px 4px;font-size:14px;font-weight:700}.pv-n{background:#fff;border-radius:10px;padding:0 7px;font-size:12px;color:var(--pv-mut)}
+    .pv-card{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--pv-line);border-left:4px solid var(--pv-line)}
+    .pv-card.check{border-left-color:var(--pv-red)}.pv-card.today{border-left-color:var(--pv-amber)}.pv-card.week{border-left-color:var(--pv-green)}
+    .pv-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}.pv-who{min-width:0}.pv-who>div{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+    .pv-card .pv-nx{margin:6px 0 4px}.pv-up{font-size:12px;color:var(--pv-lu);margin-top:4px}
+    .pv-lbl{display:inline-block;font-size:10px;color:var(--pv-mut);border:1px solid var(--pv-line);border-radius:4px;padding:0 4px;margin-right:5px}
+    .pv-sp{font-size:12px;margin-top:6px;background:#fafaf7;border-radius:6px;padding:5px 7px;color:#444}
+    .pv-card details{font-size:12px;margin-top:6px}.pv-card summary{cursor:pointer;color:var(--pv-lu)}
+    .pv-cal{background:#fff;border:1px solid var(--pv-line);border-radius:12px;padding:12px}
+    .pv-wk,.pv-mbody{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.pv-wk div{font-size:12px;color:var(--pv-mut);text-align:center;padding:4px 0}
+    .pv-mc{min-height:110px;border:1px solid #efefec;border-radius:8px;padding:4px 5px;background:#fff;min-width:0}.pv-mc.empty{background:transparent;border:0}
+    .pv-mc.today{outline:2px solid var(--pv-ink)}.pv-mc.clash{border-color:var(--pv-red)}.pv-md{font-size:12px;font-weight:700;margin-bottom:3px}
+    .pv-sun,.pv-mc.pv-sun .pv-md{color:#d64545}.pv-sat,.pv-mc.pv-sat .pv-md{color:#3b6fd8}.pv-tdy{font-size:10px;background:var(--pv-ink);color:#fff;border-radius:4px;padding:0 4px;font-weight:400}
+    .pv-ce{display:flex;align-items:center;gap:3px;font-size:11px;line-height:1.3;padding:2px 4px;border-radius:5px;margin-top:2px;background:#f4f4f1;color:#333 !important;white-space:nowrap;overflow:hidden}
+    .pv-ce .cn{font-weight:700;overflow:hidden;text-overflow:ellipsis;min-width:0}.pv-ce .ca{color:#666;flex:none}.pv-ce .ci{width:10px;flex:none;font-weight:700;text-align:center}
+    .pv-ce.up{color:#fff !important;padding:3px 4px}.pv-ce.up.on{background:var(--pv-on)}.pv-ce.up.lu{background:var(--pv-lu)}.pv-ce.up .ca{color:#fff;opacity:.9}
+    .pv-ce.done:not(.up){opacity:.55}.pv-ce.done:not(.up) .ci{color:var(--pv-green)}.pv-ce.plan .ci{color:var(--pv-lu)}.pv-ce.up .ci{color:#fff}
+    .pv-ce.check:not(.up){background:#fdeaea}.pv-ce.check .ci,.pv-ce.check:not(.up) .ca{color:var(--pv-red)}
+    .pv-warn{font-size:10px;color:var(--pv-red);margin-top:3px}
+    .pv-lk{color:var(--pv-lu) !important;font-weight:700}.pv-lk:hover{text-decoration:underline}.pv-tb tr.fut td{color:#777}
+    .pv-chips{display:flex;flex-wrap:wrap;gap:6px}.pv-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--pv-line);border-radius:18px;padding:3px 10px 3px 3px;font-size:12px}.pv-chip .pv-av2{width:24px;height:24px}
+  </style>
+  <main data-page="1" id="page-pplview" class="app-main max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-2 hidden">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6">
+      <h2 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-table-list text-pink-500"></i> PPL 진행건 <span class="text-xs font-normal text-slate-400 ml-1">관리자만 보이는 화면 · 읽기 전용 (수정은 PPL &amp; 협찬에서)</span></h2>
+      <div id="pvBody" class="mt-4"></div>
+    </div>
+  </main>
+  <script>
+  (function () {
+    const PHASES = [
+      ['섭외', ['컨택중','협의중','테스트제품전달','테스트중','진행확정']],
+      ['계약', ['계약서작성','계약금입금']],
+      ['준비', ['시딩제품전달','가이드전달']],
+      ['제작', ['기획안전달','기획안피드백','촬영','초안전달','초안피드백','최종본전달','최종본피드백']],
+      ['업로드·정산', ['업로드','잔금입금']]
+    ];
+    const STEP_ORDER = PHASES.flatMap(p => p[1]);
+    const ACT = { '기획안전달':'기획안 받기','기획안피드백':'기획안 피드백','초안전달':'초안 받기','초안피드백':'초안 피드백','최종본전달':'최종본 받기','최종본피드백':'최종본 확인','업로드':'업로드','촬영':'촬영','가이드전달':'가이드 보내기','시딩제품전달':'제품 보내기','계약서작성':'계약서 작성','계약금입금':'계약금 입금','잔금입금':'잔금 입금','진행확정':'진행 확정','컨택중':'컨택','협의중':'협의','테스트제품전달':'테스트 제품','테스트중':'테스트' };
+    const TYPE = { ppl:'PPL', reuse:'PA', branded:'브랜디드', reels:'릴스', shorts:'숏츠', microReels:'마이크로', microPpl:'마이크로PPL', ambassador:'앰버', freeAmb:'무상앰버', supporters:'서포터즈', creator:'크리에이터', viral:'바이럴', sample:'샘플' };
+    const CONTACT = ['컨택중','협의중','테스트제품전달','테스트중'];
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+    let TODAY = '';
+    const kst = (n) => new Date(Date.now() + 9 * 3600e3 + (n || 0) * 864e5).toISOString().slice(0, 10);
+    const addDays = n => new Date(new Date(TODAY + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
+    const md = d => d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '';
+    const dow = d => '일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()];
+    const won = n => n >= 10000 ? (Math.round(n / 1000) / 10) + '만' : (n ? n.toLocaleString() + '원' : '-');
+    const w0 = n => n ? won(n) : '0원';
+    const isAmb = x => !!(x.types && (x.types.ambassador || x.types.freeAmb));
+    const name = x => { const m = /^(.*?)\s*\((.*)\)$/.exec(x.influencer || ''); return (m ? m[1] : (x.influencer || '')).replace(/^@/, '') || '(이름 없음)'; };
+    const prod = x => ((x.productList && x.productList.length) ? x.productList : [x.product]).filter(Boolean).map(p => p.replace(/^(온살|루메아카이브)\s*/, '').replace(/하이퍼 /, '')).join(' · ') || '제품 미지정';
+    const types = x => Object.entries(x.types || {}).filter(e => e[1]).map(e => TYPE[e[0]] || e[0]).join('+') || '-';
+    const cost = x => Object.values(x.costs || {}).reduce((a, b) => a + (+b || 0), 0);
+    const priceLine = x => { const e = Object.entries(x.costs || {}).filter(v => +v[1] > 0); if (!e.length) return types(x) + ' · 금액 미입력'; return e.map(v => (TYPE[v[0]] || v[0]) + ' ' + won(+v[1])).join(' + ') + (e.length > 1 ? ' = ' + won(cost(x)) : ''); };
+    const prodHtml = x => '<div class="pv-pd">' + esc(prod(x)) + '</div><div class="pv-pr">' + esc(priceLine(x)) + '</div>';
+    const nextStep = x => { const e = Object.entries(x.stepDates || {}).filter(v => v[1] && v[1].date && !v[1].done).sort((a, b) => a[1].date.localeCompare(b[1].date)); return e[0] ? { step: e[0][0], date: e[0][1].date } : null; };
+    const upload = x => (x.stepDates && x.stepDates['업로드'] && x.stepDates['업로드'].date) || '';
+    const phaseIdx = s => PHASES.findIndex(p => p[1].includes(s));
+    function channels(x) {
+      const out = [];
+      (x.channels || []).forEach(c => {
+        let url = c.url && /^https?:/.test(c.url) ? c.url : null;
+        const acc = (c.account || '').trim().replace(/^@/, '');
+        if (!url && c.type === '인스타' && acc) url = 'https://www.instagram.com/' + acc + '/';
+        if (!url && c.type === '유튜브' && acc && /^[\w.\-]+$/.test(acc)) url = 'https://www.youtube.com/@' + acc;
+        if (!url && c.type === '유튜브' && acc) url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(acc);
+        if (url) out.push({ type: c.type, url: url, acc: acc });
+      });
+      if (!out.length && /instagram\.com/.test(x.channelUrl || '')) out.push({ type: '인스타', url: x.channelUrl.trim().split(/\s+/)[0], acc: '' });
+      return out;
+    }
+    const mainUrl = x => (channels(x)[0] || {}).url || '';
+    const chLinks = x => channels(x).map(c => '<a class="pv-ch ' + (c.type === '인스타' ? 'ig' : 'yt') + '" href="' + esc(c.url) + '" target="_blank" title="' + esc(c.acc) + '">' + (c.type === '인스타' ? '인스타' : '유튜브') + ' ↗</a>').join('');
+    function avatar(x, cls, noLink) {
+      cls = cls || 'pv-av';
+      const ini = esc(name(x).slice(0, 1));
+      const img = '<img class="' + cls + '" src="profile/' + x.id + '.jpg" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;' + cls + ' pv-ph&quot;>' + ini + '</span>\'">';
+      const u = mainUrl(x);
+      return (u && !noLink) ? '<a href="' + esc(u) + '" target="_blank" title="채널 열기">' + img + '</a>' : img;
+    }
+    const nameLink = x => { const u = mainUrl(x); return u ? '<a class="pv-nm" href="' + esc(u) + '" target="_blank">' + esc(name(x)) + '</a>' : '<span class="pv-nm">' + esc(name(x)) + '</span>'; };
+    const brandTag = b => '<span class="pv-tag ' + (b === '온살' ? 'on' : 'lu') + '">' + (b === '온살' ? '온살' : '루메') + '</span>';
+    function special(x) {
+      const s = [];
+      if (x.memo) s.push(String(x.memo).trim());
+      if (x.mcnCompany && !/^(DM|이메일|메일)$/.test(String(x.mcnCompany).trim())) s.push('소속사: ' + String(x.mcnCompany).trim());
+      if (x.payment && x.payment.mode && x.payment.mode !== '후불(전액)') s.push('지급: ' + x.payment.mode);
+      if (x.followers) s.push('팔로워 ' + x.followers);
+      return s;
+    }
+    function timeline(x) {
+      const ev = [];
+      Object.entries(x.stepDates || {}).forEach(e => { const k = e[0], v = e[1]; if (v && v.date) ev.push({ date: v.date, kind: v.done ? 'done' : (v.date < TODAY ? 'check' : 'plan'), text: ACT[k] || k, o: STEP_ORDER.indexOf(k) }); });
+      const y = TODAY.slice(0, 4);
+      String(x.notes || '').replace(/\n+/g, ' / ').split(/\s\/\s(?=\[)/).map(s => s.trim()).filter(Boolean).forEach(p => {
+        const m = /^\[([^\]]*?)(\d{1,2})\/(\d{1,2})\]\s*(.*)$/.exec(p);
+        if (m) ev.push({ date: y + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0'), kind: 'log', text: m[4], o: 99 });
+        else ev.push({ date: '', kind: 'log', text: p, o: 99 });
+      });
+      ev.sort((a, b) => (a.date || '0').localeCompare(b.date || '0') || a.o - b.o);
+      const ic = { done: '✓', plan: '○', check: '!', log: '✎' };
+      return '<ol class="pv-tl">' + ev.map(e => '<li class="' + e.kind + '"><span class="pv-td">' + (e.date ? md(e.date) + ' ' + dow(e.date) : '-') + '</span><span class="pv-ti">' + ic[e.kind] + '</span><span class="pv-tt">' + esc(e.text) + '</span></li>').join('') + '</ol>';
+    }
+    const bar = x => { const pi = phaseIdx(x.status); return '<div class="pv-bar">' + PHASES.map((p, i) => '<i class="' + (i < pi ? 'd' : i === pi ? 'c' : '') + '" title="' + p[0] + '"></i>').join('') + '</div><div class="pv-phase">' + ((PHASES[pi] || [])[0] || '') + ' · ' + esc(x.status || '') + '</div>'; };
+    const whenTxt = n => n ? md(n.date) + '(' + dow(n.date) + ')' : '';
+    const bucketOf = x => { const n = nextStep(x); if (!n) return 'nodate'; if (n.date < TODAY) return 'check'; if (n.date === TODAY) return 'today'; if (n.date <= addDays(6)) return 'week'; return 'later'; };
+    const nextHtml = (x, k, bk) => '<div class="pv-nx"><span class="pv-bk ' + k + '">' + bk[k][0] + '</span> ' + (function () { const n = nextStep(x); return n ? (ACT[n.step] || esc(n.step)) + ' <b>' + whenTxt(n) + '</b>' : '<span class="pv-mut">다음 일정 미입력</span>'; })() + '</div>';
+
+    window.pvView = function (v) { document.getElementById('pvT').hidden = v !== 't'; document.getElementById('pvC').hidden = v !== 'c'; document.getElementById('pvBt').classList.toggle('on', v === 't'); document.getElementById('pvBc').classList.toggle('on', v === 'c'); };
+    window.pvTog = function (i) { const d = document.getElementById('pvD' + i); d.hidden = !d.hidden; const b = d.previousElementSibling.querySelector('.pv-more'); if (b) b.textContent = d.hidden ? '더보기 ▾' : '접기 ▴'; };
+    window.pvMon = function (m) { document.querySelectorAll('#page-pplview .pv-mgrid').forEach(g => { g.hidden = g.dataset.m !== m; }); document.querySelectorAll('#page-pplview .pv-mb').forEach(b => b.classList.toggle('on', b.dataset.m === m)); };
+
+    window.renderPplView = function () {
+      const box = document.getElementById('pvBody');
+      if (!box) return;
+      if (typeof isAdmin === 'function' && !isAdmin()) { box.innerHTML = '<p class="p-8 text-center text-sm text-slate-400">관리자만 볼 수 있습니다.</p>'; return; }
+      const L = (typeof pplList !== 'undefined' && Array.isArray(pplList)) ? pplList : [];
+      TODAY = kst(0);
+      const BK = { check: ['체크 필요', '날짜 지났는데 완료 체크 안 됨'], today: ['오늘', md(TODAY)], week: ['이번 주', '~' + md(addDays(6))], later: ['다음 주 이후', ''], nodate: ['날짜 없음', '다음 일정 미입력'] };
+      const active = L.filter(x => !x.isCompleted && !CONTACT.includes(x.status));
+      const contact = L.filter(x => !x.isCompleted && CONTACT.includes(x.status));
+      const done = L.filter(x => x.isCompleted);
+      const sorted = active.slice().sort((a, b) => ((nextStep(a) || {}).date || '9').localeCompare((nextStep(b) || {}).date || '9'));
+      const cnt = k => active.filter(x => bucketOf(x) === k).length;
+      const mainType = x => (channels(x)[0] || {}).type || '기타';
+      const cc = (b, t) => active.filter(x => x.brand === b && mainType(x) === t).length;
+
+      // ① 진행 중 표
+      const rows = sorted.map((x, i) => {
+        const k = bucketOf(x), sp = special(x), up = upload(x);
+        return '<tr class="pv-r ' + k + '" onclick="pvTog(' + i + ')">'
+          + '<td><div class="pv-tw">' + avatar(x, 'pv-av2') + '<div>' + nameLink(x) + '<div class="pv-sm">' + chLinks(x) + '</div></div></div></td>'
+          + '<td>' + brandTag(x.brand) + '</td><td>' + prodHtml(x) + '</td>'
+          + '<td style="min-width:190px">' + nextHtml(x, k, BK) + bar(x) + '</td>'
+          + '<td>' + (up ? md(up) + '(' + dow(up) + ')' : '<span class="pv-mut">-</span>') + '</td>'
+          + '<td class="pv-spc">' + (sp.length ? esc(sp.join(' · ')) : '<span class="pv-mut">-</span>') + '</td>'
+          + '<td><button class="pv-more" type="button">더보기 ▾</button></td></tr>'
+          + '<tr class="pv-det" id="pvD' + i + '" hidden><td colspan="7">' + timeline(x) + '</td></tr>';
+      }).join('');
+      const card = x => { const k = bucketOf(x), sp = special(x), up = upload(x);
+        return '<div class="pv-card ' + k + '"><div class="pv-top">' + avatar(x) + '<div class="pv-who">' + nameLink(x) + '<div>' + brandTag(x.brand) + chLinks(x) + '</div></div></div>'
+          + prodHtml(x) + nextHtml(x, k, BK) + bar(x)
+          + (up ? '<div class="pv-up">업로드 ' + md(up) + '(' + dow(up) + ')</div>' : '')
+          + (sp.length ? '<div class="pv-sp"><span class="pv-lbl">특이사항</span>' + esc(sp.join(' · ')) + '</div>' : '')
+          + '<details><summary>더보기 · 진행 이력</summary>' + timeline(x) + '</details></div>'; };
+      const board = Object.keys(BK).map(k => { const list = sorted.filter(x => bucketOf(x) === k); return '<section class="pv-col"><h3>' + BK[k][0] + ' <span class="pv-n">' + list.length + '</span></h3><p class="pv-sub" style="margin:0 4px 8px">' + BK[k][1] + '</p>' + (list.map(card).join('') || '<p class="pv-sub">없음</p>') + '</section>'; }).join('');
+
+      // ② 일정 달력 (PPL만)
+      const pplOnly = L.filter(x => !isAmb(x));
+      let EV = [];
+      pplOnly.forEach(x => {
+        const sd = x.stepDates || {};
+        Object.entries(sd).forEach(e => { const v = e[1]; if (v && v.date) EV.push({ x: x, date: v.date, step: e[0], done: !!v.done, up: e[0] === '업로드' }); });
+        (x.uploads || []).forEach(u => { if (u.date && !(sd['업로드'] && sd['업로드'].date === u.date)) EV.push({ x: x, date: u.date, step: '업로드', done: true, up: true, url: u.url }); });
+      });
+      const seen = new Map();
+      EV.forEach(e => { const k = name(e.x) + '|' + e.date + '|' + e.step; const p = seen.get(k); if (!p || (e.done && !p.done) || (e.url && !p.url)) seen.set(k, e); });
+      EV = Array.from(seen.values());
+      const evHtml = e => {
+        const st = e.done ? 'done' : (e.date < TODAY ? 'check' : 'plan');
+        const href = e.up && e.url ? e.url : mainUrl(e.x);
+        return '<a class="pv-ce ' + (e.up ? 'up ' + (e.x.brand === '온살' ? 'on' : 'lu') : '') + ' ' + st + '" href="' + esc(href) + '" target="_blank" title="' + esc(name(e.x) + ' · ' + (ACT[e.step] || e.step)) + '"><span class="ci">' + { done: '✓', plan: '○', check: '!' }[st] + '</span>' + avatar(e.x, 'pv-av3', true) + '<span class="cn">' + esc(name(e.x)) + '</span><span class="ca">' + (e.up ? '업로드' : esc(ACT[e.step] || e.step)) + '</span></a>';
+      };
+      const ym0 = TODAY.slice(0, 7);
+      const monthAdd = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+      const MONTHS = [monthAdd(ym0, -1), ym0, monthAdd(ym0, 1)];
+      const grid = ym => {
+        const Y = +ym.slice(0, 4), M = +ym.slice(5, 7);
+        const sd0 = new Date(Date.UTC(Y, M - 1, 1)).getUTCDay(), last = new Date(Date.UTC(Y, M, 0)).getUTCDate();
+        let c = '';
+        for (let i = 0; i < sd0; i++) c += '<div class="pv-mc empty"></div>';
+        for (let d = 1; d <= last; d++) {
+          const ds = ym + '-' + String(d).padStart(2, '0');
+          const list = EV.filter(e => e.date === ds).sort((a, b) => (b.up - a.up) || (STEP_ORDER.indexOf(a.step) - STEP_ORDER.indexOf(b.step)));
+          const ups = list.filter(e => e.up);
+          const clash = ['온살', '루메아카이브'].some(b => new Set(ups.filter(e => e.x.brand === b).map(e => name(e.x))).size > 1);
+          const w = (sd0 + d - 1) % 7;
+          c += '<div class="pv-mc ' + (ds === TODAY ? 'today ' : '') + (w === 0 ? 'pv-sun ' : w === 6 ? 'pv-sat ' : '') + (clash ? 'clash' : '') + '"><div class="pv-md">' + d + (ds === TODAY ? ' <span class="pv-tdy">오늘</span>' : '') + '</div>' + list.map(evHtml).join('') + (clash ? '<div class="pv-warn">같은 브랜드 업로드 겹침</div>' : '') + '</div>';
+        }
+        return '<div class="pv-mgrid" data-m="' + ym + '"' + (ym === ym0 ? '' : ' hidden') + '><div class="pv-wk">' + '일월화수목금토'.split('').map((t, i) => '<div class="' + (i === 0 ? 'pv-sun' : i === 6 ? 'pv-sat' : '') + '">' + t + '</div>').join('') + '</div><div class="pv-mbody">' + c + '</div></div>';
+      };
+
+      // ③ 이번 달 업로드 (PPL만)
+      let upRows = [];
+      pplOnly.forEach(x => {
+        const links = (x.uploads || []).filter(u => (u.date || '').startsWith(ym0));
+        const sdU = x.stepDates && x.stepDates['업로드'];
+        if (links.length) links.forEach(u => upRows.push({ x: x, date: u.date, url: u.url, done: true }));
+        else if (sdU && sdU.date && sdU.date.startsWith(ym0)) upRows.push({ x: x, date: sdU.date, url: '', done: !!sdU.done });
+      });
+      const um = new Map();
+      upRows.forEach(r => { const k = name(r.x) + '|' + r.date; const p = um.get(k); if (!p || (r.url && !p.url)) um.set(k, r); });
+      upRows = Array.from(um.values()).sort((a, b) => a.date.localeCompare(b.date));
+      const upDone = upRows.filter(r => r.done).length;
+      const spend = b => { const s = new Map(); upRows.forEach(r => { if (r.x.brand === b && !s.has(r.x.id)) s.set(r.x.id, r); }); const v = Array.from(s.values()); const sum = f => v.filter(f).reduce((a, r) => a + cost(r.x), 0); return { all: sum(() => true), done: sum(r => r.done), plan: sum(r => !r.done), n: v.length }; };
+      const spendBox = ['온살', '루메아카이브'].map(b => { const t = spend(b); return '<span class="pv-spend">' + brandTag(b) + ' <b>' + w0(t.all) + '</b> <span class="pv-mut">(' + t.n + '건 · 완료 ' + w0(t.done) + ' · 예정 ' + w0(t.plan) + ')</span></span>'; }).join('');
+      const upTable = '<table class="pv-tb"><thead><tr><th>업로드일</th><th>인플루언서</th><th>브랜드</th><th>제품 · 가격</th><th>상태</th><th>업로드 링크</th></tr></thead><tbody>' + (upRows.map(r => {
+        const st = r.done ? '<span class="pv-bk week">업로드 완료</span>' : (r.date < TODAY ? '<span class="pv-bk check">체크 필요</span>' : '<span class="pv-bk">예정</span>');
+        const link = r.url ? '<a class="pv-lk" href="' + esc(r.url) + '" target="_blank">' + (/youtu/.test(r.url) ? '유튜브' : '인스타') + ' 영상 보기 ↗</a>' : (r.done ? '<span class="pv-mut">링크 미입력</span>' : '<span class="pv-mut">-</span>');
+        return '<tr class="' + (r.done ? '' : 'fut') + '"><td>' + md(r.date) + '(' + dow(r.date) + ')</td><td><div class="pv-tw">' + avatar(r.x, 'pv-av2') + '<div>' + nameLink(r.x) + '<div class="pv-sm">' + chLinks(r.x) + '</div></div></div></td><td>' + brandTag(r.x.brand) + '</td><td>' + prodHtml(r.x) + '</td><td>' + st + '</td><td>' + link + '</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="pv-mut" style="text-align:center;padding:20px">이번 달 업로드 없음</td></tr>') + '</tbody></table>';
+
+      const kpi = [['체크 필요', cnt('check'), 'red'], ['오늘', cnt('today'), 'amber'], ['이번 주', cnt('week'), ''], ['진행 중 전체', active.length, ''], ['컨택 중', contact.length, 'muted'], ['완료', done.length, 'muted']];
+      box.innerHTML = '<p class="pv-sub">' + TODAY + ' (' + dow(TODAY) + ') 기준 · 다음 할 단계의 날짜로 자동 분류</p>'
+        + '<div class="pv-kpis">' + kpi.map(k => '<div class="pv-kpi ' + k[2] + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>').join('') + '</div>'
+        + '<h2 class="pv-h">① 진행 중 ' + active.length + '명 <span class="pv-seg"><button id="pvBt" class="on" onclick="pvView(\'t\')">표로 보기</button><button id="pvBc" onclick="pvView(\'c\')">카드로 보기</button></span>'
+        + '<span class="pv-cnt">' + brandTag('온살') + ' <span class="pv-ch ig">인스타</span> ' + cc('온살', '인스타') + '명 <span class="pv-ch yt">유튜브</span> ' + cc('온살', '유튜브') + '명</span>'
+        + '<span class="pv-cnt">' + brandTag('루메아카이브') + ' <span class="pv-ch ig">인스타</span> ' + cc('루메아카이브', '인스타') + '명 <span class="pv-ch yt">유튜브</span> ' + cc('루메아카이브', '유튜브') + '명</span></h2>'
+        + '<p class="pv-sub">다음 할 일 날짜 순. 줄을 누르거나 \'더보기\'를 누르면 진행 이력이 펼쳐져요. (✓ 완료 · ○ 예정 · ! 체크 필요 · ✎ 기록) · 사진·이름을 누르면 채널이 열려요.</p>'
+        + '<div id="pvT"><table class="pv-tb"><thead><tr><th>인플루언서 · 채널</th><th>브랜드</th><th>제품 · 가격</th><th>다음 할 일 · 진행 단계</th><th>업로드</th><th>특이사항</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        + '<div id="pvC" hidden><div class="pv-board">' + board + '</div></div>'
+        + '<h2 class="pv-h">② 일정 달력 <span class="pv-seg">' + MONTHS.map(m => '<button class="pv-mb' + (m === ym0 ? ' on' : '') + '" data-m="' + m + '" onclick="pvMon(\'' + m + '\')">' + (+m.slice(5)) + '월</button>').join('') + '</span></h2>'
+        + '<p class="pv-sub">PPL만 (앰버서더 제외) · 날짜마다 업로드가 맨 위, 그 아래 기획안·초안·피드백 등 · ✓ 완료 · ○ 예정 · ! 체크 필요 · 누르면 채널(업로드는 영상)이 열려요</p>'
+        + '<div class="pv-cal">' + MONTHS.map(grid).join('') + '</div>'
+        + '<h2 class="pv-h">③ 이번 달 업로드 · ' + (+ym0.slice(5)) + '월 <span class="pv-cnt">완료 ' + upDone + '건 · 예정 ' + (upRows.length - upDone) + '건</span>' + spendBox + '</h2>'
+        + '<p class="pv-sub">PPL만 (앰버서더 제외). 금액은 이번 달 업로드(완료+예정) 건의 계약 금액 합계예요.</p>' + upTable
+        + '<h2 class="pv-h">④ 컨택 중 ' + contact.length + '명</h2>'
+        + '<div class="pv-chips">' + contact.map(x => '<a class="pv-chip" href="' + esc(mainUrl(x)) + '" target="_blank">' + avatar(x, 'pv-av2', true) + brandTag(x.brand) + ' ' + esc(name(x)) + '</a>').join('') + '</div>';
+      box.querySelectorAll('.pv-tb a').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
+    };
+  })();
+  </script>
+
 </body>
 </html>
