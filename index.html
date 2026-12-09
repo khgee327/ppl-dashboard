@@ -2040,7 +2040,7 @@
               <input id="ceeName" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl"></div>
             <div><label class="block text-[11px] font-bold text-slate-600 mb-1">유형</label>
               <select id="ceeType" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
-                <option value="피드">피드</option><option value="릴스">릴스</option><option value="클립">클립</option><option value="">미지정</option></select></div>
+                <option value="피드">피드</option><option value="릴스">릴스</option><option value="클립">클립</option><option value="유튜브">유튜브</option><option value="">미지정</option></select></div>
             <div><label class="block text-[11px] font-bold text-slate-600 mb-1">채널명 (계정)</label>
               <input id="ceeAcct" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl"></div>
             <div class="md:col-span-2"><label class="block text-[11px] font-bold text-slate-600 mb-1">채널 URL</label>
@@ -10665,6 +10665,7 @@
       c.cafe = v; c.cafeAt = v === 'y' ? todayStr() : '';
       saveAll(); renderCre();
     }
+    function creInList(c) { return c.cafe === 'y' || c.type === '유튜브'; } /* 유튜브는 카페 없이 따로 운영 */
     function creLive(c) { return c.active !== false && c.state !== 'out' && c.state !== 'end' && c.cafe !== 'n'; }
     function creEffState(c, ym) {
       if (c.state === 'out' || c.state === 'end' || c.state === 'watch') return c.state;
@@ -10795,13 +10796,13 @@
       const ym = creCurMonth();
       let list = creRoster.filter(c => c.active !== false);
       if (creBrandSel !== '전체') list = list.filter(c => (c.brand || '온살') === creBrandSel);
-      if (creFilter !== '카페 미가입') list = list.filter(c => c.cafe === 'y');
+      if (creFilter !== '카페 미가입') list = list.filter(c => creInList(c));
       if (creFilter === '제출') list = list.filter(c => creSubmitted(creM(c, ym)));
       else if (creFilter === '미제출') list = list.filter(c => creLive(c) && !creSubmitted(creM(c, ym)) && !(creM(c, ym) || {}).skip);
       else if (creFilter === '미지급') list = list.filter(c => { const m = creM(c, ym); return creSubmitted(m) && !m.paid; });
       else if (creFilter === '이탈·주의') list = list.filter(c => ['out', 'end', 'watch'].indexOf(c.state) >= 0 || creMissStreak(c) >= 2);
       else if (creFilter === '상위노출') list = list.filter(c => creIsTop(creM(c, ym)));
-      else if (creFilter === '카페 미가입') list = list.filter(c => c.cafe !== 'y');
+      else if (creFilter === '카페 미가입') list = list.filter(c => !creInList(c));
       /* 미지급 제출자 → 지급완료 → 미제출 순. 같은 그룹은 가나다순 */
       return list.sort((a, b) => {
         const ma = creM(a, ym), mb = creM(b, ym);
@@ -10834,14 +10835,14 @@
       }
 
       const all = creRoster.filter(c => c.active !== false && (creBrandSel === '전체' || (c.brand || '온살') === creBrandSel));
-      const live = all.filter(c => creLive(c) && c.cafe === 'y');
+      const live = all.filter(c => creLive(c) && creInList(c));
       const sub = all.filter(c => creSubmitted(creM(c, ym)));
       const paid = sub.filter(c => { const m=creM(c,ym); return m.paidBase && (!creIsTop(m) || m.paidBonus); });
       const due = sub.filter(c => { const m=creM(c,ym); return !m.paidBase || (creIsTop(m) && !m.paidBonus); });
       const dueAmt = due.reduce((a, c) => a + creAmount(creM(c, ym), ym), 0);
       const skipN = live.filter(c => (creM(c, ym) || {}).skip && !creSubmitted(creM(c, ym))).length;
       const risk = all.filter(c => ['out', 'end', 'watch'].indexOf(c.state) >= 0 || creMissStreak(c) >= 2).length;
-      const noCafe = all.filter(c => c.cafe !== 'y').length;
+      const noCafe = all.filter(c => !creInList(c)).length;
       setTxt('creCount', live.length + '명');
 
       const sum = document.getElementById('creSummary');
@@ -10873,7 +10874,8 @@
           : '<span class="text-slate-300">—</span>';
         const same = m.m1 && m.m2 && m.m1 === m.m2;
         const typeColor = c.type === '릴스' ? 'bg-rose-100 text-rose-700'
-          : (c.type === '클립' ? 'bg-green-100 text-green-700' : 'bg-violet-100 text-violet-700');
+          : c.type === '클립' ? 'bg-green-100 text-green-700'
+          : c.type === '유튜브' ? 'bg-red-100 text-red-700' : 'bg-violet-100 text-violet-700';
         const nameCell = c.url
           ? '<a href="' + tEsc(c.url) + '" target="_blank" rel="noopener" class="font-bold text-slate-900 hover:text-emerald-700 hover:underline">' + tEsc(c.name || '') + '</a>'
           : '<span class="font-bold text-slate-900">' + tEsc(c.name || '') + '</span>';
@@ -11128,7 +11130,7 @@
         const a = creNorm(c.acct), nm = creNorm(c.name), nk = creNorm(c.nick);
         const hit = (a && set.has(a)) || (nm && set.has(nm)) || (nk && set.has(nk));
         if (hit) { c.cafe = 'y'; c.cafeAt = todayStr(); y++; unmatched.delete(a); unmatched.delete(nm); unmatched.delete(nk); }
-        else if (rest) { c.cafe = 'n'; c.cafeAt = ''; n++; }
+        else if (rest && c.type !== '유튜브') { c.cafe = 'n'; c.cafeAt = ''; n++; }
       });
       saveAll(); renderCre(); closeCreImport();
       alert('카페 가입 반영 완료\n가입 ' + y + '명' + (rest ? ' / 미가입 ' + n + '명' : '')
