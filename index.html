@@ -18577,9 +18577,11 @@
       const L = ((typeof pplList !== 'undefined' && Array.isArray(pplList)) ? pplList : []).filter(isMine);
       TODAY = kst(0);
       const BK = { check: ['체크 필요', '날짜 지났는데 완료 체크 안 됨'], today: ['오늘', md(TODAY)], week: ['이번 주', '~' + md(addDays(6))], later: ['다음 주 이후', ''], nodate: ['날짜 없음', '다음 일정 미입력'] };
-      const active = L.filter(x => !x.isCompleted && !CONTACT.includes(x.status));
-      const contact = L.filter(x => !x.isCompleted && CONTACT.includes(x.status));
-      const done = L.filter(x => x.isCompleted);
+      /* 업로드 링크가 있고(오늘까지) 남은 업로드 일정이 없으면 완료로 봄 — 완료 체크가 빠져도 '체크 필요'로 안 뜨게 */
+      const isDoneX = x => x.isCompleted || ((x.uploads || []).some(u => u && u.url && u.date && u.date <= TODAY) && !(x.stepDates && x.stepDates['업로드'] && !x.stepDates['업로드'].done && x.stepDates['업로드'].date > TODAY));
+      const active = L.filter(x => !isDoneX(x) && !CONTACT.includes(x.status));
+      const contact = L.filter(x => !isDoneX(x) && CONTACT.includes(x.status));
+      const done = L.filter(x => isDoneX(x));
       const sorted = active.slice().sort((a, b) => ((nextStep(a) || {}).date || '9').localeCompare((nextStep(b) || {}).date || '9'));
       const cnt = k => active.filter(x => bucketOf(x) === k).length;
       const mainType = x => (channels(x)[0] || {}).type || '기타';
