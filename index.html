@@ -18444,7 +18444,7 @@
     .pv-tb th{text-align:left;font-size:12px;color:var(--pv-mut);font-weight:600;padding:9px 10px;background:#fafaf8;border-bottom:1px solid var(--pv-line)}
     .pv-tb td{padding:9px 10px;border-top:1px solid #f1f1ee;vertical-align:middle;font-size:13px}
     .pv-tb tr.pv-r{cursor:pointer}.pv-tb tr.pv-r:hover{background:#fcfcfa}.pv-tb tr.pv-r td:first-child{border-left:4px solid transparent}
-    #page-pplview .pv-ckbox{background:#fff6f6;border:1px solid #f3caca;border-radius:12px;padding:12px 14px;margin:10px 0}#page-pplview .pv-ckbox h3{margin:0 0 8px;font-size:14px;color:var(--pv-red)}#page-pplview .pv-ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed #f0d4d4}#page-pplview .pv-ck:first-of-type{border-top:0}#page-pplview .pv-ckd{font-size:12px;color:var(--pv-red)}#page-pplview .pv-ckt{font-size:13px;margin-top:2px}#page-pplview .pv-ckl{font-size:12px;color:#888;margin-top:2px}#page-pplview .pv-flt{display:inline-flex;margin:6px 0 8px;flex-wrap:wrap}
+    #page-pplview .pv-ckbox{background:#fff6f6;border:1px solid #f3caca;border-radius:12px;padding:12px 14px;margin:10px 0}#page-pplview .pv-ckbox h3{margin:0 0 8px;font-size:14px;color:var(--pv-red)}#page-pplview .pv-ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed #f0d4d4}#page-pplview .pv-ck:first-of-type{border-top:0}#page-pplview .pv-ckd{font-size:12px;color:var(--pv-red)}#page-pplview .pv-ckt{font-size:13px;margin-top:2px}#page-pplview .pv-ckl{font-size:12px;color:#888;margin-top:2px}#page-pplview .pv-mail{font-size:12px;line-height:1.45;background:#eef4ff;border:1px solid #d6e3fb;color:#243b6b;border-radius:7px;padding:4px 7px;margin:4px 0 2px}#page-pplview .pv-mailt{font-weight:700;color:#2f5fc4;margin-right:5px;white-space:nowrap}#page-pplview .pv-flt{display:inline-flex;margin:6px 0 8px;flex-wrap:wrap}
     .pv-tb tr.check td:first-child{border-left-color:var(--pv-red)}.pv-tb tr.today td:first-child{border-left-color:var(--pv-amber)}.pv-tb tr.week td:first-child{border-left-color:var(--pv-green)}
     .pv-tw{display:flex;align-items:center;gap:9px}.pv-spc{max-width:260px;font-size:12px;color:#444}
     .pv-more{border:1px solid var(--pv-line);background:#fff;border-radius:6px;font-size:12px;padding:3px 8px;cursor:pointer;color:var(--pv-lu)}
@@ -18583,7 +18583,8 @@
       const more = Object.entries(x.stepDates || {}).filter(v => v[1] && v[1].date && !v[1].done && v[1].date < TODAY).length - 1;
       return { n, past, todo, lg, more };
     }
-    const nextHtml = (x, k, bk) => '<div class="pv-nx"><span class="pv-bk ' + k + '">' + bk[k][0] + '</span> ' + (function () { const n = nextStep(x); return n ? (ACT[n.step] || esc(n.step)) + ' <b>' + whenTxt(n) + '</b>' : '<span class="pv-mut">다음 일정 미입력</span>'; })() + '</div>';
+    const mailHtml = x => { const m = x.mailAgree; if (!m || !m.text) return ''; return '<div class="pv-mail"><span class="pv-mailt">✉ 메일' + (m.date ? ' ' + md(m.date) : '') + '</span>' + esc(m.text) + '</div>'; };
+    const nextHtml = (x, k, bk) => '<div class="pv-nx"><span class="pv-bk ' + k + '">' + bk[k][0] + '</span> ' + (function () { const n = nextStep(x); return n ? (ACT[n.step] || esc(n.step)) + ' <b>' + whenTxt(n) + '</b>' : '<span class="pv-mut">다음 일정 미입력</span>'; })() + '</div>' + (k === 'check' ? mailHtml(x) : '');
 
     window.pvView = function (v) { document.getElementById('pvT').hidden = v !== 't'; document.getElementById('pvC').hidden = v !== 'c'; document.getElementById('pvBt').classList.toggle('on', v === 't'); document.getElementById('pvBc').classList.toggle('on', v === 'c'); };
     window.pvTog = function (i) { const d = document.getElementById('pvD' + i); d.hidden = !d.hidden; const b = d.previousElementSibling.querySelector('.pv-more'); if (b) b.textContent = d.hidden ? '더보기 ▾' : '접기 ▴'; };
@@ -18601,7 +18602,7 @@
       const isMine = x => !isAmb(x) && !NOT_MINE.has(String(x.id)) && !x.dropped && !/드랍|보류/.test(x.status || '') && (!x.owner || x.owner === ME);
       const L = ((typeof pplList !== 'undefined' && Array.isArray(pplList)) ? pplList : []).filter(isMine);
       TODAY = kst(0);
-      const BK = { check: ['체크 필요', '날짜 지났는데 완료 체크 안 됨'], today: ['오늘', md(TODAY)], week: ['이번 주', '~' + md(addDays(6))], later: ['다음 주 이후', ''], test: ['테스트 보냄', '테스트 제품 보냄 · 사용 후 일정 받기'], nodate: ['일정 미정', '다음 일정 미입력'] };
+      const BK = { check: ['체크 필요', '날짜 지났는데 완료 체크 안 됨'], today: ['오늘', md(TODAY)], week: ['이번 주', '~' + md(addDays(6))], later: ['다음 주 이후', ''], nodate: ['일정 미정', '다음 일정 미입력'], test: ['테스트중', '테스트 제품 사용 중 · 사용 후 일정 받기'] };
       /* 업로드 링크가 있고(오늘까지) 남은 업로드 일정이 없으면 완료로 봄 — 완료 체크가 빠져도 '체크 필요'로 안 뜨게 */
       const isDoneX = x => x.isCompleted || ((x.uploads || []).some(u => u && u.url && u.date && u.date <= TODAY) && !(x.stepDates && x.stepDates['업로드'] && !x.stepDates['업로드'].done && x.stepDates['업로드'].date > TODAY));
       const active = L.filter(x => !isDoneX(x) && !CONTACT.includes(x.status));
@@ -18687,7 +18688,7 @@
         return '<tr class="' + (r.done ? '' : 'fut') + '"><td>' + md(r.date) + '(' + dow(r.date) + ')</td><td><div class="pv-tw">' + avatar(r.x, 'pv-av2') + '<div>' + nameLink(r.x) + '<div class="pv-sm">' + chLinks(r.x) + '</div></div></div></td><td>' + brandTag(r.x.brand) + '</td><td>' + prodHtml(r.x) + '</td><td>' + st + '</td><td>' + link + '</td></tr>';
       }).join('') || '<tr><td colspan="6" class="pv-mut" style="text-align:center;padding:20px">이번 달 업로드 없음</td></tr>') + '</tbody></table>';
 
-      const kpi = [...(cnt('check') ? [['체크 필요', cnt('check'), 'red']] : []), ['오늘', cnt('today'), 'amber'], ['이번 주', cnt('week'), ''], ['진행 중 전체', active.length, ''], ...(cnt('nodate') ? [['일정 미정', cnt('nodate'), 'muted']] : []), ...(cnt('test') ? [['테스트 보냄', cnt('test'), 'muted']] : []), ['컨택 중', contact.length, 'muted'], ['완료', done.length, 'muted']];
+      const kpi = [...(cnt('check') ? [['체크 필요', cnt('check'), 'red']] : []), ['오늘', cnt('today'), 'amber'], ['이번 주', cnt('week'), ''], ['진행 중 전체', active.length, ''], ...(cnt('nodate') ? [['일정 미정', cnt('nodate'), 'muted']] : []), ...(cnt('test') ? [['테스트중', cnt('test'), 'muted']] : []), ['컨택 중', contact.length, 'muted'], ['완료', done.length, 'muted']];
       box.innerHTML = '<p class="pv-sub">' + TODAY + ' (' + dow(TODAY) + ') 기준 · <b>내 담당 PPL만</b> (앰버서더·드랍·다른 담당자 건 제외) · 다음 할 단계의 날짜로 자동 분류</p>'
         + '<div class="pv-kpis">' + kpi.map(k => '<div class="pv-kpi ' + k[2] + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>').join('') + '</div>'
         + '<h2 class="pv-h">① 진행 중 ' + active.length + '명 <span class="pv-seg"><button id="pvBt" class="on" onclick="pvView(\'t\')">표로 보기</button><button id="pvBc" onclick="pvView(\'c\')">카드로 보기</button></span>'
@@ -18699,10 +18700,10 @@
             if (!ck.length) return '';
             return '<div class="pv-ckbox"><h3>체크 필요 ' + ck.length + '명 · 어떻게 할지</h3>' + ck.map(x => { const a = checkAdvice(x);
               return '<div class="pv-ck">' + avatar(x, 'pv-av3') + '<div><b>' + esc(name(x)) + '</b> ' + brandTag(x.brand) + ' <span class="pv-ckd">' + (ACT[a.n.step] || esc(a.n.step)) + ' ' + md(a.n.date) + '(' + dow(a.n.date) + ') · ' + a.past + '일 지남' + (a.more > 0 ? ' · 지난 단계 ' + a.more + '개 더' : '') + '</span>'
-                + '<div class="pv-ckt">→ ' + esc(a.todo) + '</div>'
+                + (x.mailAgree && x.mailAgree.text ? mailHtml(x) : '<div class="pv-ckt">→ ' + esc(a.todo) + '</div>')
                 + (a.lg ? '<div class="pv-ckl">최근 기록 ' + md(a.lg.date) + ': ' + esc(a.lg.text.slice(0, 90)) + '</div>' : '') + '</div></div>'; }).join('') + '</div>';
           })()
-        + '<div class="pv-seg pv-flt">' + [['all', '전체'], ['check', '체크 필요'], ['today', '오늘'], ['week', '이번 주'], ['later', '다음 주 이후'], ['nodate', '일정 미정'], ['test', '테스트 보냄']].filter(f => f[0] === 'all' || cnt(f[0])).map(f => '<button class="pv-fb' + (f[0] === 'all' ? ' on' : '') + '" data-f="' + f[0] + '" onclick="pvFilt(\'' + f[0] + '\')">' + f[1] + (f[0] === 'all' ? ' ' + active.length : ' ' + cnt(f[0])) + '</button>').join('') + '</div>'
+        + '<div class="pv-seg pv-flt">' + [['all', '전체'], ['check', '체크 필요'], ['today', '오늘'], ['week', '이번 주'], ['later', '다음 주 이후'], ['nodate', '일정 미정'], ['test', '테스트중']].filter(f => f[0] === 'all' || cnt(f[0])).map(f => '<button class="pv-fb' + (f[0] === 'all' ? ' on' : '') + '" data-f="' + f[0] + '" onclick="pvFilt(\'' + f[0] + '\')">' + f[1] + (f[0] === 'all' ? ' ' + active.length : ' ' + cnt(f[0])) + '</button>').join('') + '</div>'
         + '<div id="pvT"><table class="pv-tb"><thead><tr><th>인플루언서 · 채널</th><th>브랜드</th><th>제품 · 가격</th><th>다음 할 일 · 진행 단계</th><th>업로드</th><th>특이사항</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
         + '<div id="pvC" hidden><div class="pv-board">' + board + '</div></div>'
         + '<h2 class="pv-h">② 일정 달력 <span class="pv-seg">' + MONTHS.map(m => '<button class="pv-mb' + (m === ym0 ? ' on' : '') + '" data-m="' + m + '" onclick="pvMon(\'' + m + '\')">' + (+m.slice(5)) + '월</button>').join('') + '</span></h2>'
