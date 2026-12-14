@@ -18444,6 +18444,7 @@
     .pv-tb th{text-align:left;font-size:12px;color:var(--pv-mut);font-weight:600;padding:9px 10px;background:#fafaf8;border-bottom:1px solid var(--pv-line)}
     .pv-tb td{padding:9px 10px;border-top:1px solid #f1f1ee;vertical-align:middle;font-size:13px}
     .pv-tb tr.pv-r{cursor:pointer}.pv-tb tr.pv-r:hover{background:#fcfcfa}.pv-tb tr.pv-r td:first-child{border-left:4px solid transparent}
+    #page-pplview .pv-ckbox{background:#fff6f6;border:1px solid #f3caca;border-radius:12px;padding:12px 14px;margin:10px 0}#page-pplview .pv-ckbox h3{margin:0 0 8px;font-size:14px;color:var(--pv-red)}#page-pplview .pv-ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed #f0d4d4}#page-pplview .pv-ck:first-of-type{border-top:0}#page-pplview .pv-ckd{font-size:12px;color:var(--pv-red)}#page-pplview .pv-ckt{font-size:13px;margin-top:2px}#page-pplview .pv-ckl{font-size:12px;color:#888;margin-top:2px}#page-pplview .pv-flt{display:inline-flex;margin:6px 0 8px;flex-wrap:wrap}
     .pv-tb tr.check td:first-child{border-left-color:var(--pv-red)}.pv-tb tr.today td:first-child{border-left-color:var(--pv-amber)}.pv-tb tr.week td:first-child{border-left-color:var(--pv-green)}
     .pv-tw{display:flex;align-items:center;gap:9px}.pv-spc{max-width:260px;font-size:12px;color:#444}
     .pv-more{border:1px solid var(--pv-line);background:#fff;border-radius:6px;font-size:12px;padding:3px 8px;cursor:pointer;color:var(--pv-lu)}
@@ -18492,7 +18493,7 @@
     const STEP_ORDER = PHASES.flatMap(p => p[1]);
     const ACT = { '기획안전달':'기획안 받기','기획안피드백':'기획안 피드백','초안전달':'초안 받기','초안피드백':'초안 피드백','최종본전달':'최종본 받기','최종본피드백':'최종본 확인','업로드':'업로드','촬영':'촬영','가이드전달':'가이드 보내기','시딩제품전달':'제품 보내기','계약서작성':'계약서 작성','계약금입금':'계약금 입금','잔금입금':'잔금 입금','진행확정':'진행 확정','컨택중':'컨택','협의중':'협의','테스트제품전달':'테스트 제품','테스트중':'테스트' };
     const TYPE = { ppl:'PPL', reuse:'PA', branded:'브랜디드', reels:'릴스', shorts:'숏츠', microReels:'마이크로', microPpl:'마이크로PPL', ambassador:'앰버', freeAmb:'무상앰버', supporters:'서포터즈', creator:'크리에이터', viral:'바이럴', sample:'샘플' };
-    const CONTACT = ['컨택중','협의중','테스트제품전달','테스트중'];
+    const CONTACT = ['컨택중','협의중'];
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
     let TODAY = '';
     const kst = (n) => new Date(Date.now() + 9 * 3600e3 + (n || 0) * 864e5).toISOString().slice(0, 10);
@@ -18558,11 +18559,35 @@
     }
     const bar = x => { const pi = phaseIdx(x.status); return '<div class="pv-bar">' + PHASES.map((p, i) => '<i class="' + (i < pi ? 'd' : i === pi ? 'c' : '') + '" title="' + p[0] + '"></i>').join('') + '</div><div class="pv-phase">' + ((PHASES[pi] || [])[0] || '') + ' · ' + esc(x.status || '') + '</div>'; };
     const whenTxt = n => n ? md(n.date) + '(' + dow(n.date) + ')' : '';
-    const bucketOf = x => { const n = nextStep(x); if (!n) return 'nodate'; if (n.date < TODAY) return 'check'; if (n.date === TODAY) return 'today'; if (n.date <= addDays(6)) return 'week'; return 'later'; };
+    const isTest = x => /테스트/.test(x.status || '') || !!(x.stepDates && x.stepDates['테스트제품전달'] && x.stepDates['테스트제품전달'].date && !(x.stepDates['계약서작성'] && x.stepDates['계약서작성'].done));
+    const bucketOf = x => { const n = nextStep(x); if (!n) return isTest(x) ? 'test' : 'nodate'; if (n.date < TODAY) return 'check'; if (n.date === TODAY) return 'today'; if (n.date <= addDays(6)) return 'week'; return 'later'; };
+    /* 체크 필요: 지난 단계별로 어떻게 할지 */
+    const RECV = ['기획안전달','초안전달','최종본전달'], FB = ['기획안피드백','초안피드백','최종본피드백'], SEND = ['진행확정','계약서작성','가이드전달','시딩제품전달','테스트제품전달'];
+    const daysPast = d => Math.round((Date.parse(TODAY) - Date.parse(d)) / 86400000);
+    function lastLog(x) {
+      const y = TODAY.slice(0, 4); let best = null;
+      String(x.notes || '').replace(/\n+/g, ' / ').split(/\s\/\s(?=\[)/).forEach(p => { const m = /^\[([^\]]*?)(\d{1,2})\/(\d{1,2})\]\s*(.*)$/.exec(p.trim()); if (m) { const d = y + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0'); if (d <= TODAY && (!best || d >= best.date)) best = { date: d, text: m[4] }; } });
+      return best;
+    }
+    function checkAdvice(x) {
+      const n = nextStep(x), lg = lastLog(x), past = daysPast(n.date);
+      const replied = lg && lg.date >= n.date;
+      let todo;
+      if (RECV.includes(n.step)) todo = replied ? '기록상 그 뒤 연락 있음 → 받았으면 완료 체크, 미뤄졌으면 새 날짜 입력' : (ACT[n.step] + ' 리마인드 메일 보내기');
+      else if (n.step === '업로드') todo = '업로드 확인 → 올라왔으면 링크 넣고 완료 체크, 안 올라왔으면 리마인드';
+      else if (FB.includes(n.step)) todo = '피드백 보냈으면 완료 체크, 아직이면 오늘 피드백 보내기';
+      else if (SEND.includes(n.step)) todo = '이미 했으면 완료 체크(한 날짜로), 아직이면 오늘 처리';
+      else if (/입금/.test(n.step)) todo = '지결·입금 확인 후 완료 체크';
+      else if (n.step === '촬영') todo = '촬영 됐는지 확인 → 초안 일정 받기';
+      else todo = '진행됐으면 완료 체크, 미뤄졌으면 날짜 수정';
+      const more = Object.entries(x.stepDates || {}).filter(v => v[1] && v[1].date && !v[1].done && v[1].date < TODAY).length - 1;
+      return { n, past, todo, lg, more };
+    }
     const nextHtml = (x, k, bk) => '<div class="pv-nx"><span class="pv-bk ' + k + '">' + bk[k][0] + '</span> ' + (function () { const n = nextStep(x); return n ? (ACT[n.step] || esc(n.step)) + ' <b>' + whenTxt(n) + '</b>' : '<span class="pv-mut">다음 일정 미입력</span>'; })() + '</div>';
 
     window.pvView = function (v) { document.getElementById('pvT').hidden = v !== 't'; document.getElementById('pvC').hidden = v !== 'c'; document.getElementById('pvBt').classList.toggle('on', v === 't'); document.getElementById('pvBc').classList.toggle('on', v === 'c'); };
     window.pvTog = function (i) { const d = document.getElementById('pvD' + i); d.hidden = !d.hidden; const b = d.previousElementSibling.querySelector('.pv-more'); if (b) b.textContent = d.hidden ? '더보기 ▾' : '접기 ▴'; };
+    window.pvFilt = function (f) { document.querySelectorAll('#page-pplview tr.pv-r').forEach(r => { r.hidden = f !== 'all' && r.dataset.k !== f; const d = r.nextElementSibling; if (d && d.classList.contains('pv-det')) d.hidden = true; }); document.querySelectorAll('#page-pplview .pv-fb').forEach(b => b.classList.toggle('on', b.dataset.f === f)); };
     window.pvMon = function (m) { document.querySelectorAll('#page-pplview .pv-mgrid').forEach(g => { g.hidden = g.dataset.m !== m; }); document.querySelectorAll('#page-pplview .pv-mb').forEach(b => b.classList.toggle('on', b.dataset.m === m)); };
 
     window.renderPplView = function () {
@@ -18576,7 +18601,7 @@
       const isMine = x => !isAmb(x) && !NOT_MINE.has(String(x.id)) && !x.dropped && !/드랍|보류/.test(x.status || '') && (!x.owner || x.owner === ME);
       const L = ((typeof pplList !== 'undefined' && Array.isArray(pplList)) ? pplList : []).filter(isMine);
       TODAY = kst(0);
-      const BK = { check: ['체크 필요', '날짜 지났는데 완료 체크 안 됨'], today: ['오늘', md(TODAY)], week: ['이번 주', '~' + md(addDays(6))], later: ['다음 주 이후', ''], nodate: ['날짜 없음', '다음 일정 미입력'] };
+      const BK = { check: ['체크 필요', '날짜 지났는데 완료 체크 안 됨'], today: ['오늘', md(TODAY)], week: ['이번 주', '~' + md(addDays(6))], later: ['다음 주 이후', ''], test: ['테스트 보냄', '테스트 제품 보냄 · 사용 후 일정 받기'], nodate: ['일정 미정', '다음 일정 미입력'] };
       /* 업로드 링크가 있고(오늘까지) 남은 업로드 일정이 없으면 완료로 봄 — 완료 체크가 빠져도 '체크 필요'로 안 뜨게 */
       const isDoneX = x => x.isCompleted || ((x.uploads || []).some(u => u && u.url && u.date && u.date <= TODAY) && !(x.stepDates && x.stepDates['업로드'] && !x.stepDates['업로드'].done && x.stepDates['업로드'].date > TODAY));
       const active = L.filter(x => !isDoneX(x) && !CONTACT.includes(x.status));
@@ -18590,7 +18615,7 @@
       // ① 진행 중 표
       const rows = sorted.map((x, i) => {
         const k = bucketOf(x), sp = special(x), up = upload(x);
-        return '<tr class="pv-r ' + k + '" onclick="pvTog(' + i + ')">'
+        return '<tr class="pv-r ' + k + '" data-k="' + k + '" onclick="pvTog(' + i + ')">'
           + '<td><div class="pv-tw">' + avatar(x, 'pv-av2') + '<div>' + nameLink(x) + '<div class="pv-sm">' + chLinks(x) + '</div></div></div></td>'
           + '<td>' + brandTag(x.brand) + '</td><td>' + prodHtml(x) + '</td>'
           + '<td style="min-width:190px">' + nextHtml(x, k, BK) + bar(x) + '</td>'
@@ -18662,13 +18687,22 @@
         return '<tr class="' + (r.done ? '' : 'fut') + '"><td>' + md(r.date) + '(' + dow(r.date) + ')</td><td><div class="pv-tw">' + avatar(r.x, 'pv-av2') + '<div>' + nameLink(r.x) + '<div class="pv-sm">' + chLinks(r.x) + '</div></div></div></td><td>' + brandTag(r.x.brand) + '</td><td>' + prodHtml(r.x) + '</td><td>' + st + '</td><td>' + link + '</td></tr>';
       }).join('') || '<tr><td colspan="6" class="pv-mut" style="text-align:center;padding:20px">이번 달 업로드 없음</td></tr>') + '</tbody></table>';
 
-      const kpi = [...(cnt('check') ? [['체크 필요', cnt('check'), 'red']] : []), ['오늘', cnt('today'), 'amber'], ['이번 주', cnt('week'), ''], ['진행 중 전체', active.length, ''], ['컨택 중', contact.length, 'muted'], ['완료', done.length, 'muted']];
+      const kpi = [...(cnt('check') ? [['체크 필요', cnt('check'), 'red']] : []), ['오늘', cnt('today'), 'amber'], ['이번 주', cnt('week'), ''], ['진행 중 전체', active.length, ''], ...(cnt('nodate') ? [['일정 미정', cnt('nodate'), 'muted']] : []), ...(cnt('test') ? [['테스트 보냄', cnt('test'), 'muted']] : []), ['컨택 중', contact.length, 'muted'], ['완료', done.length, 'muted']];
       box.innerHTML = '<p class="pv-sub">' + TODAY + ' (' + dow(TODAY) + ') 기준 · <b>내 담당 PPL만</b> (앰버서더·드랍·다른 담당자 건 제외) · 다음 할 단계의 날짜로 자동 분류</p>'
         + '<div class="pv-kpis">' + kpi.map(k => '<div class="pv-kpi ' + k[2] + '"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>').join('') + '</div>'
         + '<h2 class="pv-h">① 진행 중 ' + active.length + '명 <span class="pv-seg"><button id="pvBt" class="on" onclick="pvView(\'t\')">표로 보기</button><button id="pvBc" onclick="pvView(\'c\')">카드로 보기</button></span>'
         + '<span class="pv-cnt">' + brandTag('온살') + ' <span class="pv-ch ig">인스타</span> ' + cc('온살', '인스타') + '명 <span class="pv-ch yt">유튜브</span> ' + cc('온살', '유튜브') + '명</span>'
         + '<span class="pv-cnt">' + brandTag('루메아카이브') + ' <span class="pv-ch ig">인스타</span> ' + cc('루메아카이브', '인스타') + '명 <span class="pv-ch yt">유튜브</span> ' + cc('루메아카이브', '유튜브') + '명</span></h2>'
         + '<p class="pv-sub">다음 할 일 날짜 순. 줄을 누르거나 \'더보기\'를 누르면 진행 이력이 펼쳐져요. (✓ 완료 · ○ 예정 · ! 체크 필요 · ✎ 기록) · 사진·이름을 누르면 채널이 열려요.</p>'
+        + (function () {
+            const ck = sorted.filter(x => bucketOf(x) === 'check');
+            if (!ck.length) return '';
+            return '<div class="pv-ckbox"><h3>체크 필요 ' + ck.length + '명 · 어떻게 할지</h3>' + ck.map(x => { const a = checkAdvice(x);
+              return '<div class="pv-ck">' + avatar(x, 'pv-av3') + '<div><b>' + esc(name(x)) + '</b> ' + brandTag(x.brand) + ' <span class="pv-ckd">' + (ACT[a.n.step] || esc(a.n.step)) + ' ' + md(a.n.date) + '(' + dow(a.n.date) + ') · ' + a.past + '일 지남' + (a.more > 0 ? ' · 지난 단계 ' + a.more + '개 더' : '') + '</span>'
+                + '<div class="pv-ckt">→ ' + esc(a.todo) + '</div>'
+                + (a.lg ? '<div class="pv-ckl">최근 기록 ' + md(a.lg.date) + ': ' + esc(a.lg.text.slice(0, 90)) + '</div>' : '') + '</div></div>'; }).join('') + '</div>';
+          })()
+        + '<div class="pv-seg pv-flt">' + [['all', '전체'], ['check', '체크 필요'], ['today', '오늘'], ['week', '이번 주'], ['later', '다음 주 이후'], ['nodate', '일정 미정'], ['test', '테스트 보냄']].filter(f => f[0] === 'all' || cnt(f[0])).map(f => '<button class="pv-fb' + (f[0] === 'all' ? ' on' : '') + '" data-f="' + f[0] + '" onclick="pvFilt(\'' + f[0] + '\')">' + f[1] + (f[0] === 'all' ? ' ' + active.length : ' ' + cnt(f[0])) + '</button>').join('') + '</div>'
         + '<div id="pvT"><table class="pv-tb"><thead><tr><th>인플루언서 · 채널</th><th>브랜드</th><th>제품 · 가격</th><th>다음 할 일 · 진행 단계</th><th>업로드</th><th>특이사항</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
         + '<div id="pvC" hidden><div class="pv-board">' + board + '</div></div>'
         + '<h2 class="pv-h">② 일정 달력 <span class="pv-seg">' + MONTHS.map(m => '<button class="pv-mb' + (m === ym0 ? ' on' : '') + '" data-m="' + m + '" onclick="pvMon(\'' + m + '\')">' + (+m.slice(5)) + '월</button>').join('') + '</span></h2>'
