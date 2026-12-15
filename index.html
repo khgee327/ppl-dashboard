@@ -18444,7 +18444,7 @@
     .pv-tb th{text-align:left;font-size:12px;color:var(--pv-mut);font-weight:600;padding:9px 10px;background:#fafaf8;border-bottom:1px solid var(--pv-line)}
     .pv-tb td{padding:9px 10px;border-top:1px solid #f1f1ee;vertical-align:middle;font-size:13px}
     .pv-tb tr.pv-r{cursor:pointer}.pv-tb tr.pv-r:hover{background:#fcfcfa}.pv-tb tr.pv-r td:first-child{border-left:4px solid transparent}
-    #page-pplview .pv-ckbox{background:#fff6f6;border:1px solid #f3caca;border-radius:12px;padding:12px 14px;margin:10px 0}#page-pplview .pv-ckbox h3{margin:0 0 8px;font-size:14px;color:var(--pv-red)}#page-pplview .pv-ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed #f0d4d4}#page-pplview .pv-ck:first-of-type{border-top:0}#page-pplview .pv-ckd{font-size:12px;color:var(--pv-red)}#page-pplview .pv-ckt{font-size:13px;margin-top:2px}#page-pplview .pv-ckl{font-size:12px;color:#888;margin-top:2px}#page-pplview .pv-mail{font-size:12px;line-height:1.45;background:#eef4ff;border:1px solid #d6e3fb;color:#243b6b;border-radius:7px;padding:4px 7px;margin:4px 0 2px}#page-pplview .pv-mailt{font-weight:700;color:#2f5fc4;margin-right:5px;white-space:nowrap}#page-pplview .pv-flt{display:inline-flex;margin:6px 0 8px;flex-wrap:wrap}
+    #page-pplview .pv-ckbox{background:#fff6f6;border:1px solid #f3caca;border-radius:12px;padding:12px 14px;margin:10px 0}#page-pplview .pv-ckbox h3{margin:0 0 8px;font-size:14px;color:var(--pv-red)}#page-pplview .pv-ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed #f0d4d4}#page-pplview .pv-ck:first-of-type{border-top:0}#page-pplview .pv-ckd{font-size:12px;color:var(--pv-red)}#page-pplview .pv-ckt{font-size:13px;margin-top:2px}#page-pplview .pv-ckl{font-size:12px;color:#888;margin-top:2px}#page-pplview .pv-mail{font-size:12px;line-height:1.45;background:#eef4ff;border:1px solid #d6e3fb;color:#243b6b;border-radius:7px;padding:4px 7px;margin:4px 0 2px}#page-pplview .pv-mailt{font-weight:700;color:#2f5fc4;margin-right:5px;white-space:nowrap}#page-pplview .pv-pa{display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;background:#f3edff;color:#6a3fc2;cursor:pointer}#page-pplview .pv-pa input{margin:0;accent-color:#6a3fc2}#page-pplview .pv-pa.ok{background:#e3f4ea;color:#237a51}#page-pplview .pv-pa.late{background:#fdecec;color:var(--pv-red)}#page-pplview .pv-flt{display:inline-flex;margin:6px 0 8px;flex-wrap:wrap}
     .pv-tb tr.check td:first-child{border-left-color:var(--pv-red)}.pv-tb tr.today td:first-child{border-left-color:var(--pv-amber)}.pv-tb tr.week td:first-child{border-left-color:var(--pv-green)}
     .pv-tw{display:flex;align-items:center;gap:9px}.pv-spc{max-width:260px;font-size:12px;color:#444}
     .pv-more{border:1px solid var(--pv-line);background:#fff;border-radius:6px;font-size:12px;padding:3px 8px;cursor:pointer;color:var(--pv-lu)}
@@ -18491,7 +18491,7 @@
       ['업로드·정산', ['업로드','잔금입금']]
     ];
     const STEP_ORDER = PHASES.flatMap(p => p[1]);
-    const ACT = { '기획안전달':'기획안 받기','기획안피드백':'기획안 피드백','초안전달':'초안 받기','초안피드백':'초안 피드백','최종본전달':'최종본 받기','최종본피드백':'최종본 확인','업로드':'업로드','촬영':'촬영','가이드전달':'가이드 보내기','시딩제품전달':'제품 보내기','계약서작성':'계약서 작성','계약금입금':'계약금 입금','잔금입금':'잔금 입금','진행확정':'진행 확정','컨택중':'컨택','협의중':'협의','테스트제품전달':'테스트 제품','테스트중':'테스트' };
+    const ACT = { 'PA세팅':'PA 세팅', '기획안전달':'기획안 받기','기획안피드백':'기획안 피드백','초안전달':'초안 받기','초안피드백':'초안 피드백','최종본전달':'최종본 받기','최종본피드백':'최종본 확인','업로드':'업로드','촬영':'촬영','가이드전달':'가이드 보내기','시딩제품전달':'제품 보내기','계약서작성':'계약서 작성','계약금입금':'계약금 입금','잔금입금':'잔금 입금','진행확정':'진행 확정','컨택중':'컨택','협의중':'협의','테스트제품전달':'테스트 제품','테스트중':'테스트' };
     const TYPE = { ppl:'PPL', reuse:'PA', branded:'브랜디드', reels:'릴스', shorts:'숏츠', microReels:'마이크로', microPpl:'마이크로PPL', ambassador:'앰버', freeAmb:'무상앰버', supporters:'서포터즈', creator:'크리에이터', viral:'바이럴', sample:'샘플' };
     const CONTACT = ['컨택중','협의중'];
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
@@ -18509,7 +18509,15 @@
     const cost = x => Object.values(x.costs || {}).reduce((a, b) => a + (+b || 0), 0);
     const priceLine = x => { const e = Object.entries(x.costs || {}).filter(v => +v[1] > 0); if (!e.length) return types(x) + ' · 금액 미입력'; return e.map(v => (TYPE[v[0]] || v[0]) + ' ' + won(+v[1])).join(' + ') + (e.length > 1 ? ' = ' + won(cost(x)) : ''); };
     const prodHtml = x => '<div class="pv-pd">' + esc(prod(x)) + '</div><div class="pv-pr">' + esc(priceLine(x)) + '</div>';
-    const nextStep = x => { const e = Object.entries(x.stepDates || {}).filter(v => v[1] && v[1].date && !v[1].done).sort((a, b) => a[1].date.localeCompare(b[1].date)); return e[0] ? { step: e[0][0], date: e[0][1].date } : null; };
+    /* PA(2차 활용) 있는 건: 업로드 다음 날 'PA 세팅' 단계 (12/14 이후 업로드부터, 직접 넣은 날짜가 있으면 그 날짜) */
+    const PA_FROM = '2026-12-14';
+    const dPlus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+    const isPA = x => !!(x.types && x.types.reuse) || +((x.costs && x.costs.reuse) || 0) > 0;
+    const upDate = x => (x.stepDates && x.stepDates['업로드'] && x.stepDates['업로드'].date) || (x.uploads || []).map(u => u && u.date).filter(Boolean).sort().pop() || '';
+    const paStep = x => { if (!isPA(x)) return null; const sd = x.stepDates || {}; if (sd['PA세팅'] && sd['PA세팅'].date) return sd['PA세팅']; const u = upDate(x); if (!u || u < PA_FROM) return null; return { date: dPlus(u, 1), done: false, auto: true }; };
+    const SD = x => { const p = paStep(x); return p ? Object.assign({}, x.stepDates || {}, { 'PA세팅': p }) : (x.stepDates || {}); };
+    const paHtml = x => { const p = paStep(x); if (!p) return ''; return '<label class="pv-pa' + (p.done ? ' ok' : (p.date < TODAY ? ' late' : '')) + '" onclick="event.stopPropagation()"><input type="checkbox"' + (p.done ? ' checked' : '') + ' onchange="pvPA(\'' + x.id + '\', this.checked)"> PA 세팅 ' + md(p.date) + '(' + dow(p.date) + ')' + (p.done ? ' · 완료' : (p.date < TODAY ? ' · 체크 필요' : ' · 예정')) + '</label>'; };
+    const nextStep = x => { const e = Object.entries(SD(x)).filter(v => v[1] && v[1].date && !v[1].done).sort((a, b) => a[1].date.localeCompare(b[1].date)); return e[0] ? { step: e[0][0], date: e[0][1].date } : null; };
     const upload = x => (x.stepDates && x.stepDates['업로드'] && x.stepDates['업로드'].date) || '';
     const phaseIdx = s => PHASES.findIndex(p => p[1].includes(s));
     function channels(x) {
@@ -18546,7 +18554,7 @@
     }
     function timeline(x) {
       const ev = [];
-      Object.entries(x.stepDates || {}).forEach(e => { const k = e[0], v = e[1]; if (v && v.date) ev.push({ date: v.date, kind: v.done ? 'done' : (v.date < TODAY ? 'check' : 'plan'), text: ACT[k] || k, o: STEP_ORDER.indexOf(k) }); });
+      Object.entries(SD(x)).forEach(e => { const k = e[0], v = e[1]; if (v && v.date) ev.push({ date: v.date, kind: v.done ? 'done' : (v.date < TODAY ? 'check' : 'plan'), text: ACT[k] || k, o: STEP_ORDER.indexOf(k) }); });
       const y = TODAY.slice(0, 4);
       String(x.notes || '').replace(/\n+/g, ' / ').split(/\s\/\s(?=\[)/).map(s => s.trim()).filter(Boolean).forEach(p => {
         const m = /^\[([^\]]*?)(\d{1,2})\/(\d{1,2})\]\s*(.*)$/.exec(p);
@@ -18580,7 +18588,7 @@
       else if (/입금/.test(n.step)) todo = '지결·입금 확인 후 완료 체크';
       else if (n.step === '촬영') todo = '촬영 됐는지 확인 → 초안 일정 받기';
       else todo = '진행됐으면 완료 체크, 미뤄졌으면 날짜 수정';
-      const more = Object.entries(x.stepDates || {}).filter(v => v[1] && v[1].date && !v[1].done && v[1].date < TODAY).length - 1;
+      const more = Object.entries(SD(x)).filter(v => v[1] && v[1].date && !v[1].done && v[1].date < TODAY).length - 1;
       return { n, past, todo, lg, more };
     }
     const mailHtml = x => { const m = x.mailAgree; if (!m || !m.text) return ''; return '<div class="pv-mail"><span class="pv-mailt">✉ 메일' + (m.date ? ' ' + md(m.date) : '') + '</span>' + esc(m.text) + '</div>'; };
@@ -18588,6 +18596,13 @@
 
     window.pvView = function (v) { document.getElementById('pvT').hidden = v !== 't'; document.getElementById('pvC').hidden = v !== 'c'; document.getElementById('pvBt').classList.toggle('on', v === 't'); document.getElementById('pvBc').classList.toggle('on', v === 'c'); };
     window.pvTog = function (i) { const d = document.getElementById('pvD' + i); d.hidden = !d.hidden; const b = d.previousElementSibling.querySelector('.pv-more'); if (b) b.textContent = d.hidden ? '더보기 ▾' : '접기 ▴'; };
+    window.pvPA = async function (id, on) {
+      const x = (typeof pplList !== 'undefined' ? pplList : []).find(p => String(p.id) === String(id)); if (!x) return;
+      const p = paStep(x) || {}; x.stepDates = x.stepDates || {};
+      x.stepDates['PA세팅'] = { date: p.date || kst(0), done: !!on, sched: false };
+      try { saveAll(); } catch (e) {} renderPplView();
+      try { await pushToSheet(); } catch (e) { alert('PA 세팅 저장 실패: ' + e); }
+    };
     window.pvFilt = function (f) { document.querySelectorAll('#page-pplview tr.pv-r').forEach(r => { r.hidden = f !== 'all' && r.dataset.k !== f; const d = r.nextElementSibling; if (d && d.classList.contains('pv-det')) d.hidden = true; }); document.querySelectorAll('#page-pplview .pv-fb').forEach(b => b.classList.toggle('on', b.dataset.f === f)); };
     window.pvMon = function (m) { document.querySelectorAll('#page-pplview .pv-mgrid').forEach(g => { g.hidden = g.dataset.m !== m; }); document.querySelectorAll('#page-pplview .pv-mb').forEach(b => b.classList.toggle('on', b.dataset.m === m)); };
 
@@ -18604,7 +18619,7 @@
       TODAY = kst(0);
       const BK = { check: ['체크 필요', '날짜 지났는데 완료 체크 안 됨'], today: ['오늘', md(TODAY)], week: ['이번 주', '~' + md(addDays(6))], later: ['다음 주 이후', ''], nodate: ['일정 미정', '다음 일정 미입력'], test: ['테스트중', '테스트 제품 사용 중 · 사용 후 일정 받기'] };
       /* 업로드 링크가 있고(오늘까지) 남은 업로드 일정이 없으면 완료로 봄 — 완료 체크가 빠져도 '체크 필요'로 안 뜨게 */
-      const isDoneX = x => x.isCompleted || ((x.uploads || []).some(u => u && u.url && u.date && u.date <= TODAY) && !(x.stepDates && x.stepDates['업로드'] && !x.stepDates['업로드'].done && x.stepDates['업로드'].date > TODAY));
+      const isDoneX = x => !(paStep(x) && !paStep(x).done) && (x.isCompleted || ((x.uploads || []).some(u => u && u.url && u.date && u.date <= TODAY) && !(x.stepDates && x.stepDates['업로드'] && !x.stepDates['업로드'].done && x.stepDates['업로드'].date > TODAY)));
       const active = L.filter(x => !isDoneX(x) && !CONTACT.includes(x.status));
       const contact = L.filter(x => !isDoneX(x) && CONTACT.includes(x.status));
       const done = L.filter(x => isDoneX(x));
@@ -18619,7 +18634,7 @@
         return '<tr class="pv-r ' + k + '" data-k="' + k + '" onclick="pvTog(' + i + ')">'
           + '<td><div class="pv-tw">' + avatar(x, 'pv-av2') + '<div>' + nameLink(x) + '<div class="pv-sm">' + chLinks(x) + '</div></div></div></td>'
           + '<td>' + brandTag(x.brand) + '</td><td>' + prodHtml(x) + '</td>'
-          + '<td style="min-width:190px">' + nextHtml(x, k, BK) + bar(x) + '</td>'
+          + '<td style="min-width:190px">' + nextHtml(x, k, BK) + bar(x) + paHtml(x) + '</td>'
           + '<td>' + (up ? md(up) + '(' + dow(up) + ')' : '<span class="pv-mut">-</span>') + '</td>'
           + '<td class="pv-spc">' + (sp.length ? esc(sp.join(' · ')) : '<span class="pv-mut">-</span>') + '</td>'
           + '<td><button class="pv-more" type="button">더보기 ▾</button></td></tr>'
@@ -18627,7 +18642,7 @@
       }).join('');
       const card = x => { const k = bucketOf(x), sp = special(x), up = upload(x);
         return '<div class="pv-card ' + k + '"><div class="pv-top">' + avatar(x) + '<div class="pv-who">' + nameLink(x) + '<div>' + brandTag(x.brand) + chLinks(x) + '</div></div></div>'
-          + prodHtml(x) + nextHtml(x, k, BK) + bar(x)
+          + prodHtml(x) + nextHtml(x, k, BK) + bar(x) + paHtml(x)
           + (up ? '<div class="pv-up">업로드 ' + md(up) + '(' + dow(up) + ')</div>' : '')
           + (sp.length ? '<div class="pv-sp"><span class="pv-lbl">특이사항</span>' + esc(sp.join(' · ')) + '</div>' : '')
           + '<details><summary>더보기 · 진행 이력</summary>' + timeline(x) + '</details></div>'; };
@@ -18637,7 +18652,7 @@
       const pplOnly = L.filter(x => !isAmb(x));
       let EV = [];
       pplOnly.forEach(x => {
-        const sd = x.stepDates || {};
+        const sd = SD(x);
         Object.entries(sd).forEach(e => { const v = e[1]; if (v && v.date) EV.push({ x: x, date: v.date, step: e[0], done: !!v.done, up: e[0] === '업로드' }); });
         (x.uploads || []).forEach(u => { if (u.date && !(sd['업로드'] && sd['업로드'].date === u.date)) EV.push({ x: x, date: u.date, step: '업로드', done: true, up: true, url: u.url }); });
       });
