@@ -4608,13 +4608,44 @@
       }
     }
 
-    function mergeRowsById(mine, theirs) {
+    /* 브라우저 저장공간이 꽉 차도 서버 저장까지는 가도록, 실패해도 멈추지 않습니다 */
+    let lsWarned = false;
+    function lsSet(k, v) {
+      try { localStorage.setItem(k, v); return true; }
+      catch (e) {
+        if (!lsWarned) { lsWarned = true; console.warn('브라우저 저장공간 부족 · 서버에는 계속 저장합니다', k, e); }
+        return false;
+      }
+    }
+
+    /* 마지막으로 서버와 맞춘 시점의 내용. 이 화면에서 실제로 고친 건을 가려내는 데 씁니다.
+       (예전에는 무조건 "지금 화면"이 이겨서, 오래 열어 둔 창이 새 내용을 되돌렸습니다) */
+    let syncBase = {};
+    function rowSig(x) { return JSON.stringify(x, (k, v) => (k === 'syncedAt' || k === 'updatedAt') ? undefined : v); }
+    function sigMap(rows) {
+      const m = new Map();
+      (Array.isArray(rows) ? rows : []).forEach(x => { if (x && x.id != null) m.set(String(x.id), rowSig(x)); });
+      return m;
+    }
+    function baseOf(data) {
+      const b = {};
+      MERGE_KEYS.forEach(([key]) => { if (Array.isArray(data[key])) b[key] = sigMap(data[key]); });
+      return b;
+    }
+
+    function mergeRowsById(mine, theirs, base) {
       if (!Array.isArray(theirs)) return mine;
       if (!Array.isArray(mine)) return theirs;
       const dead = new Set(tombRead());
       const m = new Map();
       theirs.forEach(x => { if (x && x.id != null && !dead.has(String(x.id))) m.set(String(x.id), x); });
-      mine.forEach(x => { if (x && x.id != null) m.set(String(x.id), x); });
+      mine.forEach(x => {
+        if (!x || x.id == null) return;
+        const id = String(x.id);
+        /* 서버에도 있고 이 화면에서는 안 고친 건이면 서버 내용을 씁니다 */
+        if (m.has(id) && base && base.get(id) === rowSig(x)) return;
+        m.set(id, x);
+      });
       return [...m.values()];
     }
 
@@ -4648,10 +4679,18 @@
       MERGE_KEYS.forEach(([key, label]) => {
         const get = LIVE[key]; if (!get) return;
         const mine = get() || [];
-        const merged = mergeRowsById(mine, d[key]);
-        if (merged.length > mine.length) {
+        const merged = mergeRowsById(mine, d[key], syncBase[key]);
+        const before = sigMap(mine);
+        const plus = merged.filter(x => !before.has(String(x.id))).length;
+        const newer = merged.filter(x => before.has(String(x.id)) && before.get(String(x.id)) !== rowSig(x)).length;
+        if (plus || newer) {
           SET[key](merged);
-          added.push(label + ' +' + (merged.length - mine.length) + '건');
+          if (syncBase[key]) sigMap(d[key]).forEach((v, id) => {
+            const row = merged.find(x => String(x.id) === id);
+            if (row && rowSig(row) === v) syncBase[key].set(id, v);
+          });
+          if (plus) added.push(label + ' +' + plus + '건');
+          if (newer) added.push(label + ' 최신 내용 ' + newer + '건');
         }
       });
       if (added.length) { saveLocalOnly(); renderAll(); }
@@ -4661,13 +4700,13 @@
     /* 병합 결과를 localStorage에만 반영 (저장 루프 방지) */
     function saveLocalOnly() {
       try {
-        localStorage.setItem('onsal_pplList', JSON.stringify(pplList));
-        localStorage.setItem('onsal_trialList', JSON.stringify(trialList));
-        localStorage.setItem('onsal_creRoster', JSON.stringify(creRoster));
-        localStorage.setItem('onsal_contactList', JSON.stringify(contactList));
-        localStorage.setItem('onsal_products', JSON.stringify(products));
-        localStorage.setItem('onsal_utmList', JSON.stringify(utmList));
-        localStorage.setItem('onsal_proposals', JSON.stringify(proposals));
+        lsSet('onsal_pplList', JSON.stringify(pplList));
+        lsSet('onsal_trialList', JSON.stringify(trialList));
+        lsSet('onsal_creRoster', JSON.stringify(creRoster));
+        lsSet('onsal_contactList', JSON.stringify(contactList));
+        lsSet('onsal_products', JSON.stringify(products));
+        lsSet('onsal_utmList', JSON.stringify(utmList));
+        lsSet('onsal_proposals', JSON.stringify(proposals));
       } catch (e) {}
     }
 
@@ -4690,6 +4729,7 @@
           return;   // 서버를 못 읽으면 덮어쓰지 않습니다
         }
 
+        const sentBase = baseOf(collectSyncRaw());
         const payload = JSON.stringify({ key: SYNC_KEY, data: collectSyncData() });
         if (payload.length > 900000 && !sizeWarned) {
           sizeWarned = true;
@@ -4702,6 +4742,7 @@
         });
         const json = await res.json();
         if (!json.ok) throw new Error(json.error || 'save failed');
+        syncBase = sentBase;
 
         const t = new Date();
         setSyncStatus('ok', `저장됨 ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`);
@@ -4760,28 +4801,28 @@
           try { auditMerge(d.onsal_auditLog); } catch (e) {}
           if (d.onsal_mallGuide && Array.isArray(d.onsal_mallGuide.rules) && d.onsal_mallGuide.event) {
             mallGuide = d.onsal_mallGuide;
-            localStorage.setItem('onsal_mallGuide', JSON.stringify(mallGuide));
+            lsSet('onsal_mallGuide', JSON.stringify(mallGuide));
           }
 
-          localStorage.setItem('onsal_products', JSON.stringify(products));
-          localStorage.setItem('onsal_pplList', JSON.stringify(pplList));
-          localStorage.setItem('onsal_proposals', JSON.stringify(proposals));
-          localStorage.setItem('onsal_stockLogs', JSON.stringify(stockLogs));
-          localStorage.setItem('onsal_utmList', JSON.stringify(utmList));
-          localStorage.setItem('onsal_categories', JSON.stringify(categories));
-          localStorage.setItem('onsal_trialList', JSON.stringify(trialList));
-          localStorage.setItem('onsal_trialPlatforms', JSON.stringify(trialPlatforms));
-          localStorage.setItem('onsal_trialSnsList', JSON.stringify(trialSnsList));
-          localStorage.setItem('onsal_trialTypes', JSON.stringify(trialTypes));
-          localStorage.setItem('onsal_trialStages', JSON.stringify(trialStages));
-          localStorage.setItem('onsal_monthlyNotes', JSON.stringify(monthlyNotes));
-          localStorage.setItem('onsal_contactList', JSON.stringify(contactList));
-          localStorage.setItem('onsal_creatorMissions', JSON.stringify(creatorMissions));
-          localStorage.setItem('onsal_creRoster', JSON.stringify(creRoster));
-          localStorage.setItem('onsal_microPackages', JSON.stringify(microPackages));
-          localStorage.setItem('onsal_budgets', JSON.stringify(budgets));
-          localStorage.setItem('onsal_launchBudgets', JSON.stringify(launchBudgets));
-          if (!RPT_READONLY) localStorage.setItem('onsal_perfReports', JSON.stringify(rptReports));
+          lsSet('onsal_products', JSON.stringify(products));
+          lsSet('onsal_pplList', JSON.stringify(pplList));
+          lsSet('onsal_proposals', JSON.stringify(proposals));
+          lsSet('onsal_stockLogs', JSON.stringify(stockLogs));
+          lsSet('onsal_utmList', JSON.stringify(utmList));
+          lsSet('onsal_categories', JSON.stringify(categories));
+          lsSet('onsal_trialList', JSON.stringify(trialList));
+          lsSet('onsal_trialPlatforms', JSON.stringify(trialPlatforms));
+          lsSet('onsal_trialSnsList', JSON.stringify(trialSnsList));
+          lsSet('onsal_trialTypes', JSON.stringify(trialTypes));
+          lsSet('onsal_trialStages', JSON.stringify(trialStages));
+          lsSet('onsal_monthlyNotes', JSON.stringify(monthlyNotes));
+          lsSet('onsal_contactList', JSON.stringify(contactList));
+          lsSet('onsal_creatorMissions', JSON.stringify(creatorMissions));
+          lsSet('onsal_creRoster', JSON.stringify(creRoster));
+          lsSet('onsal_microPackages', JSON.stringify(microPackages));
+          lsSet('onsal_budgets', JSON.stringify(budgets));
+          lsSet('onsal_launchBudgets', JSON.stringify(launchBudgets));
+          if (!RPT_READONLY) lsSet('onsal_perfReports', JSON.stringify(rptReports));
 
           if (IS_REPORT) await pullReportSheet();
 
@@ -4791,6 +4832,7 @@
           }
         }
 
+        if (hasRemote) syncBase = baseOf(d);
         syncReady = true;
         setSyncStatus('ok', hasRemote ? '시트 연결됨' : '시트 연결됨 (첫 저장 대기)');
         if (!hasRemote) queueSync();
@@ -4935,7 +4977,8 @@
         const existing = await fetchSchedulerState();
 
         // 1) 스케줄러에서 바뀐 내용 먼저 가져오기
-        const changed = mergeFromScheduler(existing.taskList);
+        //    (스케줄러를 못 읽었을 때 돌리면 일정이 '삭제됨'으로 오해되어 단계가 지워집니다)
+        const changed = existing._ok ? mergeFromScheduler(existing.taskList) : 0;
 
         // 2) 대시보드 내용 내보내기
         const now = Date.now();
@@ -6520,28 +6563,28 @@
 
     function saveAll() {
       try { auditCapture(); } catch (e) { console.warn('변경 이력 기록 실패', e); }
-      try { localStorage.setItem('onsal_auditLog', JSON.stringify(auditLog)); } catch (e) {}
-      localStorage.setItem('onsal_products', JSON.stringify(products));
-      localStorage.setItem('onsal_pplList', JSON.stringify(pplList));
-      localStorage.setItem('onsal_proposals', JSON.stringify(proposals));
-      localStorage.setItem('onsal_stockLogs', JSON.stringify(stockLogs));
-      localStorage.setItem('onsal_utmList', JSON.stringify(utmList));
-      localStorage.setItem('onsal_categories', JSON.stringify(categories));
-      localStorage.setItem('onsal_trialList', JSON.stringify(trialList));
-      localStorage.setItem('onsal_trialPlatforms', JSON.stringify(trialPlatforms));
-      localStorage.setItem('onsal_trialSnsList', JSON.stringify(trialSnsList));
-      localStorage.setItem('onsal_trialTypes', JSON.stringify(trialTypes));
-      localStorage.setItem('onsal_trialStages', JSON.stringify(trialStages));
-      localStorage.setItem('onsal_monthlyNotes', JSON.stringify(monthlyNotes));
-      localStorage.setItem('onsal_contactList', JSON.stringify(contactList));
-      localStorage.setItem('onsal_creatorMissions', JSON.stringify(creatorMissions));
-      localStorage.setItem('onsal_creRoster', JSON.stringify(creRoster));
-      localStorage.setItem('onsal_creRate', JSON.stringify(creRate));
-      localStorage.setItem('onsal_microPackages', JSON.stringify(microPackages));
-      localStorage.setItem('onsal_budgets', JSON.stringify(budgets));
-      localStorage.setItem('onsal_launchBudgets', JSON.stringify(launchBudgets));
-      localStorage.setItem('onsal_perfReports', JSON.stringify(rptReports));
-      try { localStorage.setItem('onsal_mallGuide', JSON.stringify(mallGuide)); } catch (e) {}
+      try { lsSet('onsal_auditLog', JSON.stringify(auditLog)); } catch (e) {}
+      lsSet('onsal_products', JSON.stringify(products));
+      lsSet('onsal_pplList', JSON.stringify(pplList));
+      lsSet('onsal_proposals', JSON.stringify(proposals));
+      lsSet('onsal_stockLogs', JSON.stringify(stockLogs));
+      lsSet('onsal_utmList', JSON.stringify(utmList));
+      lsSet('onsal_categories', JSON.stringify(categories));
+      lsSet('onsal_trialList', JSON.stringify(trialList));
+      lsSet('onsal_trialPlatforms', JSON.stringify(trialPlatforms));
+      lsSet('onsal_trialSnsList', JSON.stringify(trialSnsList));
+      lsSet('onsal_trialTypes', JSON.stringify(trialTypes));
+      lsSet('onsal_trialStages', JSON.stringify(trialStages));
+      lsSet('onsal_monthlyNotes', JSON.stringify(monthlyNotes));
+      lsSet('onsal_contactList', JSON.stringify(contactList));
+      lsSet('onsal_creatorMissions', JSON.stringify(creatorMissions));
+      lsSet('onsal_creRoster', JSON.stringify(creRoster));
+      lsSet('onsal_creRate', JSON.stringify(creRate));
+      lsSet('onsal_microPackages', JSON.stringify(microPackages));
+      lsSet('onsal_budgets', JSON.stringify(budgets));
+      lsSet('onsal_launchBudgets', JSON.stringify(launchBudgets));
+      lsSet('onsal_perfReports', JSON.stringify(rptReports));
+      try { lsSet('onsal_mallGuide', JSON.stringify(mallGuide)); } catch (e) {}
       saveSnapshot();
       queueSync();
       queueSchedulerSync();
